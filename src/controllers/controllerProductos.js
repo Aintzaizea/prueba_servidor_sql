@@ -6,7 +6,7 @@ export const obtenerProductos = async (req, resp) => {
         })
     } catch (error) {
         resp.status(500).json({
-            ok: true,
+            ok: false,
             msg: "Error en el servidor"
         })
     }
@@ -20,7 +20,7 @@ export const obtenerProductosPorId = async (req, resp) => {
         })
     } catch (error) {
         resp.status(500).json({
-            ok: true,
+            ok: false,
             msg: "Error en el servidor"
         })
     }
@@ -28,13 +28,13 @@ export const obtenerProductosPorId = async (req, resp) => {
 
 export const crearProducto = async (req, resp) => {
     try {
-        resp.status(200).json({
+        resp.status(201).json({
             ok: true,
             msg: "Recibiendo"
         })
     } catch (error) {
         resp.status(500).json({
-            ok: true,
+            ok: false,
             msg: "Error en el servidor"
         })
     }
@@ -48,7 +48,7 @@ export const editarProducto = async (req, resp) => {
         })
     } catch (error) {
         resp.status(500).json({
-            ok: true,
+            ok: false,
             msg: "Error en el servidor"
         })
     }
@@ -62,7 +62,7 @@ export const borrarProducto = async (req, resp) => {
         })
     } catch (error) {
         resp.status(500).json({
-            ok: true,
+            ok: false,
             msg: "Error en el servidor"
         })
     }

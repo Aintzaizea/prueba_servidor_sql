@@ -5,8 +5,8 @@ import { borrarProducto, crearProducto, editarProducto, obtenerProductos, obtene
 routeProductos.get("/productos", obtenerProductos) 
 routeProductos.get("/productos/:id", obtenerProductosPorId)
 routeProductos.post("/productos", crearProducto)
-routeProductos.put("/productos", editarProducto)
-routeProductos.delete("/productos", borrarProducto)
+routeProductos.put("/productos/:id", editarProducto)
+routeProductos.delete("/productos/:id", borrarProducto)
 
 
 export default routeProductos

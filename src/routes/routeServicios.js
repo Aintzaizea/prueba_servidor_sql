@@ -5,8 +5,8 @@ const routeServicios = express.Router();
 routeServicios.get("/servicios", obtenerServicios) 
 routeServicios.get("/servicios/:id", obtenerServiciosPorId)
 routeServicios.post("/servicios", crearServicio)
-routeServicios.put("/servicios", actualizarServicio)
-routeServicios.delete("/servicios", borrarServicio)
+routeServicios.put("/servicios/:id", actualizarServicio)
+routeServicios.delete("/servicios/:id", borrarServicio)
 
 
 
