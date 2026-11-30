@@ -16,8 +16,8 @@ const port = process.env.PORT || 3001;
 //         console.error("No se pudo conectar a la base de datos:", error.message)
 //     })
 
-app.use(express.urlencoded())
-app.use(express.json())
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(helmet());
 app.use ("/", routeServicios)
 app.use("/", routeProductos)
