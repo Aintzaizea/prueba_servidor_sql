@@ -2,11 +2,11 @@ import { productoModels } from "../models/productoModels.js";
 
 export const obtenerProductos = async (req, resp) => { 
     try {
-        const productos = await productoModels.encontrarProductos();
+        const producto = await productoModels.encontrarProductos();
 
         resp.status(200).json({
             ok: true,
-            productos
+            producto
         });
     } catch (error) {
         console.log(error);
