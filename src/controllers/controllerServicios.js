@@ -2,11 +2,11 @@ import { servicioModels } from "../models/servicioModels.js"
 
 export const obtenerServicios = async (req, resp) => { //funciona correctamente
     try {
-        const servicios = await servicioModels.encontrarServicios();
+        const servicio = await servicioModels.encontrarServicios();
 
         resp.status(200).json({
             ok: true,
-            servicios
+            servicio
         });
     } catch (error) {
         console.log(error);
