@@ -3,9 +3,9 @@
  *
  * Orden de middleware:
  * 1. `express.urlencoded` y `express.json` para parsear los cuerpos.
- * 2. Rutas de documentación (`/docs`, `/swagger-ui.html`, `/openapi.yaml`),
- *    registradas antes de `helmet` para no bloquear con la política CSP los
- *    recursos CDN que carga Swagger UI.
+ * 2. Rutas de documentación (`/docs`, `/swagger-ui.html`, `/openapi.yaml`) y
+ *    redirección de la raíz `/` a `/docs`, registradas antes de `helmet` para
+ *    no bloquear con la política CSP los recursos CDN que carga Swagger UI.
  * 3. `helmet` para las cabeceras de seguridad de la API.
  * 4. `corsMiddleware` para la política CORS.
  * 5. Routers de servicios y productos montados en la raíz.
@@ -63,6 +63,7 @@ app.use(express.json());
  * Rutas de documentación. Se registran antes de `helmet` para que la política
  * CSP por defecto no bloquee los recursos CDN de Swagger UI.
  */
+app.get("/", (req, resp) => resp.redirect("/docs"));
 app.get("/docs", (req, resp) => resp.redirect("/docs/swagger-ui.html"));
 app.use("/docs", express.static(docsPath));
 app.get("/swagger-ui.html", (req, resp) => resp.sendFile(path.join(docsPath, "swagger-ui.html")));
