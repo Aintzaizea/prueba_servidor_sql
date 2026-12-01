@@ -42,6 +42,10 @@ info:
     url: https://opensource.org/licenses/ISC
 
 servers:
+  - url: /
+    description: Mismo origen (funciona en local con `npm start` y en producción en Render)
+  - url: https://prueba-servidor-sql.onrender.com
+    description: Servidor de producción en Render (Frankfurt)
   - url: http://localhost:3001
     description: Servidor local de desarrollo (valor por defecto de PORT)
   - url: http://127.0.0.1:3001
