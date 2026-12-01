@@ -1,0 +1,475 @@
+{
+  "info": {
+    "_postman_id": "a7f3c1e2-5b4d-4e8f-9c1a-2d6b8e0f4a71",
+    "name": "API Servicios y Productos",
+    "description": "Coleccion de Postman para la API REST de `prueba_servidor_con_sql`.\n\n**Stack:** Express 5 + PostgreSQL (`pg`).\n\n### Convenciones de respuesta\n- Exito: `{ \"ok\": true, ... }`.\n- Error: `{ \"ok\": false, \"msg\": \"...\" }`.\n\n### Variables de coleccion\n- `baseUrl`: URL base del servidor (por defecto `http://localhost:3001`).\n- `servicioId`: ID usado en las peticiones de servicios. Se actualiza automaticamente al crear un servicio.\n- `productoId`: ID usado en las peticiones de productos. Se actualiza automaticamente al crear un producto.\n\n### Orden recomendado de ejecucion\n1. Arrancar el servidor (`npm start` o `npm run dev`).\n2. Ejecutar la carpeta **Servicios** o **Productos** en orden (Collection Runner).\n3. El `POST` guarda el ID creado y los siguientes `GET /:id`, `PUT /:id` y `DELETE /:id` lo reutilizan.\n\n> Nota: un `id` no numerico devuelve `500` porque PostgreSQL no puede castearlo, tal como se documenta en `docs/openapi.yaml`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Servicios",
+      "description": "Operaciones CRUD sobre la tabla `servicios`.",
+      "item": [
+        {
+          "name": "Listar servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"servicio es un array\", () => pm.expect(json.servicio).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/servicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "servicios"
+              ]
+            },
+            "description": "Devuelve todos los registros de la tabla `servicios`.\n\nRespuestas: `200` con `{ ok, servicio[] }`; `500` ante error del servidor."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener servicio por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 o 404\", () => pm.expect([200, 404]).to.include(pm.response.code));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "  pm.test(\"servicio tiene id\", () => pm.expect(json.servicio).to.have.property(\"id\"));",
+                  "} else {",
+                  "  pm.test(\"ok es false\", () => pm.expect(json.ok).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/servicios/{{servicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "servicios",
+                "{{servicioId}}"
+              ]
+            },
+            "description": "Devuelve el servicio cuyo `id` coincide con `{{servicioId}}`.\n\nRespuestas: `200` con `{ ok, servicio }`; `404` si no existe; `500` si el `id` no es valido."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"devuelve el servicio creado\", () => pm.expect(json.servicio).to.have.property(\"id\"));",
+                  "",
+                  "if (json.servicio && json.servicio.id) {",
+                  "  pm.collectionVariables.set(\"servicioId\", json.servicio.id);",
+                  "  console.log(\"servicioId guardado:\", json.servicio.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Consultoria\",\n  \"descripcion\": \"Asesoria tecnica especializada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/servicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "servicios"
+              ]
+            },
+            "description": "Crea un servicio. `nombre` y `descripcion` son obligatorios y no pueden ser cadenas vacias.\n\nRespuestas: `201` con `{ ok, servicio }` (y guarda el `id` en `servicioId`); `400` si falta un campo; `500` ante error."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 o 404\", () => pm.expect([200, 404]).to.include(pm.response.code));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "  pm.test(\"nombre actualizado\", () => pm.expect(json.servicio.nombre).to.eql(\"Consultoria avanzada\"));",
+                  "} else {",
+                  "  pm.test(\"ok es false\", () => pm.expect(json.ok).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Consultoria avanzada\",\n  \"descripcion\": \"Asesoria tecnica y estrategica\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/servicios/{{servicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "servicios",
+                "{{servicioId}}"
+              ]
+            },
+            "description": "Reemplaza `nombre` y `descripcion` del servicio `{{servicioId}}`. Ambos campos son obligatorios.\n\nRespuestas: `200` con `{ ok, servicio }`; `400` si falta un campo; `404` si no existe; `500` ante error."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 o 404\", () => pm.expect([200, 404]).to.include(pm.response.code));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "  pm.test(\"mensaje de eliminacion\", () => pm.expect(json.msg).to.eql(\"Servicio eliminado\"));",
+                  "} else {",
+                  "  pm.test(\"ok es false\", () => pm.expect(json.ok).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/servicios/{{servicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "servicios",
+                "{{servicioId}}"
+              ]
+            },
+            "description": "Elimina el servicio `{{servicioId}}` y devuelve el registro eliminado.\n\nRespuestas: `200` con `{ ok, msg, servicio }`; `404` si no existe; `500` ante error."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Productos",
+      "description": "Operaciones CRUD sobre la tabla `productos`.",
+      "item": [
+        {
+          "name": "Listar productos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"producto es un array\", () => pm.expect(json.producto).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "description": "Devuelve todos los registros de la tabla `productos`.\n\nRespuestas: `200` con `{ ok, producto[] }`; `500` ante error del servidor."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener producto por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 o 404\", () => pm.expect([200, 404]).to.include(pm.response.code));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "  pm.test(\"producto tiene id\", () => pm.expect(json.producto).to.have.property(\"id\"));",
+                  "} else {",
+                  "  pm.test(\"ok es false\", () => pm.expect(json.ok).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "description": "Devuelve el producto cuyo `id` coincide con `{{productoId}}`.\n\nRespuestas: `200` con `{ ok, producto }`; `404` si no existe; `500` si el `id` no es valido."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"devuelve el producto creado\", () => pm.expect(json.producto).to.have.property(\"id\"));",
+                  "",
+                  "if (json.producto && json.producto.id) {",
+                  "  pm.collectionVariables.set(\"productoId\", json.producto.id);",
+                  "  console.log(\"productoId guardado:\", json.producto.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Licencia anual\",\n  \"descripcion\": \"Acceso al software durante un ano\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "description": "Crea un producto. `nombre` y `descripcion` son obligatorios y no pueden ser cadenas vacias.\n\nRespuestas: `201` con `{ ok, producto }` (y guarda el `id` en `productoId`); `400` si falta un campo; `500` ante error."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 o 404\", () => pm.expect([200, 404]).to.include(pm.response.code));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "  pm.test(\"nombre actualizado\", () => pm.expect(json.producto.nombre).to.eql(\"Licencia bianual\"));",
+                  "} else {",
+                  "  pm.test(\"ok es false\", () => pm.expect(json.ok).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Licencia bianual\",\n  \"descripcion\": \"Acceso al software durante dos anos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "description": "Reemplaza `nombre` y `descripcion` del producto `{{productoId}}`. Ambos campos son obligatorios.\n\nRespuestas: `200` con `{ ok, producto }`; `400` si falta un campo; `404` si no existe; `500` ante error."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200 o 404\", () => pm.expect([200, 404]).to.include(pm.response.code));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "  pm.test(\"mensaje de eliminacion\", () => pm.expect(json.msg).to.eql(\"Producto eliminado\"));",
+                  "} else {",
+                  "  pm.test(\"ok es false\", () => pm.expect(json.ok).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "description": "Elimina el producto `{{productoId}}` y devuelve el registro eliminado.\n\nRespuestas: `200` con `{ ok, msg, producto }`; `404` si no existe; `500` ante error."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "servicioId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "productoId",
+      "value": "1",
+      "type": "string"
+    }
+  ]
+}
