@@ -23,6 +23,7 @@ del código.
 | `models/productoModels` | [`src/models/productoModels.js`](../src/models/productoModels.js) | Tipo `Producto` y los cinco métodos de persistencia. |
 | `controllers/controllerServicios` | [`src/controllers/controllerServicios.js`](../src/controllers/controllerServicios.js) | Los cinco handlers HTTP de servicios, sus parámetros y respuestas. |
 | `controllers/controllerProductos` | [`src/controllers/controllerProductos.js`](../src/controllers/controllerProductos.js) | Los cinco handlers HTTP de productos, sus parámetros y respuestas. |
+| `middlewares/validarId` | [`src/middlewares/validarId.js`](../src/middlewares/validarId.js) | Validación del parámetro `id` antes de consultar PostgreSQL. |
 | `routes/routeServicios` | [`src/routes/routeServicios.js`](../src/routes/routeServicios.js) | Router CRUD de `/servicios` y tabla de rutas. |
 | `routes/routeProductos` | [`src/routes/routeProductos.js`](../src/routes/routeProductos.js) | Router CRUD de `/productos` y tabla de rutas. |
 

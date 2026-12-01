@@ -5,18 +5,20 @@
  * | Método | Ruta | Controlador |
  * | --- | --- | --- |
  * | `GET` | `/servicios` | `obtenerServicios` |
- * | `GET` | `/servicios/:id` | `obtenerServiciosPorId` |
+ * | `GET` | `/servicios/:id` | `validarId` → `obtenerServiciosPorId` |
  * | `POST` | `/servicios` | `crearServicio` |
- * | `PUT` | `/servicios/:id` | `actualizarServicio` |
- * | `DELETE` | `/servicios/:id` | `borrarServicio` |
+ * | `PUT` | `/servicios/:id` | `validarId` → `actualizarServicio` |
+ * | `DELETE` | `/servicios/:id` | `validarId` → `borrarServicio` |
  *
  * @module routes/routeServicios
  * @requires express
  * @requires ../controllers/controllerServicios
+ * @requires ../middlewares/validarId
  */
 
 import express from "express"
 import {actualizarServicio, borrarServicio, crearServicio, obtenerServicios, obtenerServiciosPorId} from "../controllers/controllerServicios.js";
+import { validarId } from "../middlewares/validarId.js";
 
 /**
  * Router con las rutas CRUD de servicios.
@@ -25,10 +27,10 @@ import {actualizarServicio, borrarServicio, crearServicio, obtenerServicios, obt
 const routeServicios = express.Router();
 
 routeServicios.get("/servicios", obtenerServicios) 
-routeServicios.get("/servicios/:id", obtenerServiciosPorId)
+routeServicios.get("/servicios/:id", validarId, obtenerServiciosPorId)
 routeServicios.post("/servicios", crearServicio)
-routeServicios.put("/servicios/:id", actualizarServicio)
-routeServicios.delete("/servicios/:id", borrarServicio)
+routeServicios.put("/servicios/:id", validarId, actualizarServicio)
+routeServicios.delete("/servicios/:id", validarId, borrarServicio)
 
 
 

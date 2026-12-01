@@ -15,7 +15,9 @@ info:
 
     ### Validación
     Al crear (`POST`) o actualizar (`PUT`) un recurso, `nombre` y `descripcion`
-    son obligatorios y no pueden ser cadenas vacías.
+    son obligatorios y no pueden ser cadenas vacías. El `id` de las rutas debe
+    ser un entero positivo. Un `id` inválido o un cuerpo JSON mal formado
+    devuelven `400`; un cuerpo demasiado grande devuelve `413`.
 
     ### CORS
     Los orígenes permitidos se definen en la variable de entorno `CORS_ORIGIN`
@@ -32,9 +34,6 @@ info:
     ### Limitaciones conocidas
     - No hay autenticación implementada (la variable `API_KEY` existe pero
       todavía no se utiliza).
-    - Un `id` no numérico provoca un error de PostgreSQL y una respuesta `500`.
-    - Un cuerpo JSON mal formado provoca una respuesta `500` con el manejador
-      de errores actual.
   contact:
     name: Proyecto prueba_servidor
   license:
@@ -147,6 +146,8 @@ paths:
                   id: 1
                   nombre: "Consultoría"
                   descripcion: "Asesoría técnica especializada"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -213,6 +214,8 @@ paths:
                   id: 1
                   nombre: "Consultoría"
                   descripcion: "Asesoría técnica especializada"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -306,6 +309,8 @@ paths:
                   id: 1
                   nombre: "Licencia anual"
                   descripcion: "Acceso al software durante un año"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -372,6 +377,8 @@ paths:
                   id: 1
                   nombre: "Licencia anual"
                   descripcion: "Acceso al software durante un año"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -386,8 +393,9 @@ components:
       in: path
       required: true
       description: |
-        Identificador numérico del servicio. Un valor no numérico provoca un
-        error de PostgreSQL y una respuesta `500`.
+        Identificador numérico del servicio. Debe ser un entero entre 1 y
+        2147483647; en caso contrario la API responde `400` sin consultar
+        PostgreSQL.
       schema:
         type: integer
         format: int32
@@ -398,8 +406,9 @@ components:
       in: path
       required: true
       description: |
-        Identificador numérico del producto. Un valor no numérico provoca un
-        error de PostgreSQL y una respuesta `500`.
+        Identificador numérico del producto. Debe ser un entero entre 1 y
+        2147483647; en caso contrario la API responde `400` sin consultar
+        PostgreSQL.
       schema:
         type: integer
         format: int32
@@ -584,7 +593,9 @@ components:
   responses:
     SolicitudInvalida:
       description: |
-        Faltan `nombre` o `descripcion`, o alguno de ellos está vacío.
+        La petición no es válida: el `id` de la ruta no es un entero positivo,
+        faltan `nombre` o `descripcion`, alguno está vacío, el cuerpo no es un
+        JSON válido o el cuerpo supera el tamaño permitido.
       content:
         application/json:
           schema:

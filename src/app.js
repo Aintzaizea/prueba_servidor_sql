@@ -9,7 +9,8 @@
  * 3. `helmet` para las cabeceras de seguridad de la API.
  * 4. `corsMiddleware` para la política CORS.
  * 5. Routers de servicios y productos montados en la raíz.
- * 6. Manejador de errores: `403` para orígenes rechazados por CORS y `500`
+ * 6. Manejador de errores: `403` para orígenes rechazados por CORS, `400`
+ *    para JSON mal formado, `413` para cuerpos demasiado grandes y `500`
  *    para el resto de errores.
  *
  * @module app
@@ -74,11 +75,15 @@ app.use("/", routeProductos)
 
 /**
  * Manejador de errores de Express.
- * Devuelve `403` cuando el error tiene `status === 403` (origen rechazado por
- * CORS) y `500` para cualquier otro error.
+ *
+ * Traduce los errores conocidos a respuestas `4xx` y deja el resto como `500`:
+ * - `403`: origen rechazado por CORS.
+ * - `400`: cuerpo JSON mal formado (`entity.parse.failed`).
+ * - `413`: cuerpo JSON demasiado grande (`entity.too.large`).
+ * - Cualquier otro error con `status` entre `400` y `499`.
  *
  * @function errorHandler
- * @param {Error} error - Error recibido (puede incluir `status`).
+ * @param {Error} error - Error recibido (puede incluir `status` y `type`).
  * @param {Object} req - Petición HTTP.
  * @param {Object} resp - Respuesta HTTP.
  * @param {Function} next - Siguiente middleware.
@@ -91,6 +96,28 @@ app.use((error, req, resp, next) => {
             msg: error.message
         });
     }
+
+    if (error.type === "entity.parse.failed") {
+        return resp.status(400).json({
+            ok: false,
+            msg: "El cuerpo de la petición no es un JSON válido"
+        });
+    }
+
+    if (error.type === "entity.too.large") {
+        return resp.status(413).json({
+            ok: false,
+            msg: "El cuerpo de la petición es demasiado grande"
+        });
+    }
+
+    if (Number.isInteger(error.status) && error.status >= 400 && error.status < 500) {
+        return resp.status(error.status).json({
+            ok: false,
+            msg: error.message
+        });
+    }
+
     console.error(error);
     resp.status(500).json({
         ok: false,

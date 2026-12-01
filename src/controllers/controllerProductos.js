@@ -93,7 +93,7 @@ export const obtenerProductosPorId = async (req, resp) => {
  */
 export const crearProducto = async (req, resp) => {
     try {
-        const { nombre, descripcion } = req.body;
+        const { nombre, descripcion } = req.body || {};
 
         if (!nombre || !descripcion) {
             return resp.status(400).json({
@@ -135,7 +135,7 @@ export const crearProducto = async (req, resp) => {
 export const editarProducto = async (req, resp) => {
     try {
         const { id } = req.params;
-        const { nombre, descripcion } = req.body;
+        const { nombre, descripcion } = req.body || {};
 
         if (!nombre || !descripcion) {
             return resp.status(400).json({
