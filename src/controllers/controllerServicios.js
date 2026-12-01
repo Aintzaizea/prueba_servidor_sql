@@ -1,5 +1,26 @@
+/**
+ * Controladores HTTP del recurso servicios.
+ * Traducen las peticiones Express a llamadas del modelo y construyen las
+ * respuestas JSON con el formato `{ ok, servicio }` o `{ ok, msg }`.
+ *
+ * @module controllers/controllerServicios
+ * @requires ../models/servicioModels
+ */
+
 import { servicioModels } from "../models/servicioModels.js"
 
+/**
+ * `GET /servicios` — Devuelve todos los servicios.
+ *
+ * Respuestas: `200` con una lista de servicios; `500` con `ErrorResponse`.
+ *
+ * @async
+ * @function obtenerServicios
+ * @memberof module:controllers/controllerServicios
+ * @param {Object} req - Petición HTTP.
+ * @param {Object} resp - Respuesta HTTP.
+ * @returns {Promise<void>} Envía la respuesta JSON.
+ */
 export const obtenerServicios = async (req, resp) => { //funciona correctamente
     try {
         const servicio = await servicioModels.encontrarServicios();
@@ -17,6 +38,18 @@ export const obtenerServicios = async (req, resp) => { //funciona correctamente
     }
 };
 
+/**
+ * `GET /servicios/:id` — Devuelve un servicio por su ID.
+ *
+ * Respuestas: `200` con el servicio; `404` si no existe; `500` ante error.
+ *
+ * @async
+ * @function obtenerServiciosPorId
+ * @memberof module:controllers/controllerServicios
+ * @param {Object} req - Petición con `req.params.id`.
+ * @param {Object} resp - Respuesta HTTP.
+ * @returns {Promise<void|Object>} Respuesta JSON.
+ */
 export const obtenerServiciosPorId = async (req, resp) => {
     try {
         const { id } = req.params;
@@ -43,6 +76,21 @@ export const obtenerServiciosPorId = async (req, resp) => {
     }
 };
 
+/**
+ * `POST /servicios` — Crea un servicio.
+ *
+ * Valida que `nombre` y `descripcion` estén presentes y no sean cadenas
+ * vacías. Respuestas: `201` con el servicio creado; `400` si falta algún
+ * campo; `500` ante error.
+ *
+ * @async
+ * @function crearServicio
+ * @memberof module:controllers/controllerServicios
+ * @param {Object} req - Petición con `req.body.nombre` y
+ *   `req.body.descripcion`.
+ * @param {Object} resp - Respuesta HTTP.
+ * @returns {Promise<void|Object>} Respuesta JSON.
+ */
 export const crearServicio = async (req, resp) => {
     try {
         const { nombre, descripcion } = req.body;
@@ -69,6 +117,21 @@ export const crearServicio = async (req, resp) => {
     }
 };
 
+/**
+ * `PUT /servicios/:id` — Actualiza un servicio.
+ *
+ * Valida `nombre` y `descripcion`. Respuestas: `200` con el servicio
+ * actualizado; `400` si falta algún campo; `404` si no existe; `500` ante
+ * error.
+ *
+ * @async
+ * @function actualizarServicio
+ * @memberof module:controllers/controllerServicios
+ * @param {Object} req - Petición con `req.params.id`,
+ *   `req.body.nombre` y `req.body.descripcion`.
+ * @param {Object} resp - Respuesta HTTP.
+ * @returns {Promise<void|Object>} Respuesta JSON.
+ */
 export const actualizarServicio = async (req, resp) => {
     try {
         const { id } = req.params;
@@ -103,6 +166,19 @@ export const actualizarServicio = async (req, resp) => {
     }
 };
 
+/**
+ * `DELETE /servicios/:id` — Elimina un servicio.
+ *
+ * Respuestas: `200` con el registro eliminado y el mensaje
+ * `"Servicio eliminado"`; `404` si no existe; `500` ante error.
+ *
+ * @async
+ * @function borrarServicio
+ * @memberof module:controllers/controllerServicios
+ * @param {Object} req - Petición con `req.params.id`.
+ * @param {Object} resp - Respuesta HTTP.
+ * @returns {Promise<void|Object>} Respuesta JSON.
+ */
 export const borrarServicio = async (req, resp) => {
     try {
         const { id } = req.params;

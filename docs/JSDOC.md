@@ -1,0 +1,82 @@
+# Documentación JSDoc
+
+> **La documentación JSDoc está integrada en el código fuente.** Cada módulo de
+> `src/` contiene sus propios bloques `/** ... */` con las etiquetas `@module`,
+> `@function`, `@param`, `@returns`, `@throws`, `@typedef`, etc.
+>
+> Este archivo es la guía de la documentación y el índice de módulos. El código
+> fuente es la fuente de verdad: si una firma cambia, se actualiza su bloque
+> JSDoc en el mismo archivo.
+
+`docs/JSDOC.md` ya no duplica las anotaciones para evitar que se desincronicen
+del código.
+
+## Módulos documentados
+
+| Módulo | Archivo | Qué documenta |
+| --- | --- | --- |
+| `app` | [`src/app.js`](../src/app.js) | Arranque de Express, orden de middleware, rutas de documentación y manejador de errores. |
+| `config/pgConnect` | [`src/config/pgConnect.js`](../src/config/pgConnect.js) | Pool de PostgreSQL y función de comprobación de conexión. |
+| `config/corsConfig` | [`src/config/corsConfig.js`](../src/config/corsConfig.js) | Lista blanca de orígenes, opciones de CORS y middleware. |
+| `basesdedatos/consultas` | [`src/basesdedatos/consultas.js`](../src/basesdedatos/consultas.js) | Tipos y mapas de consultas SQL de servicios y productos. |
+| `models/servicioModels` | [`src/models/servicioModels.js`](../src/models/servicioModels.js) | Tipo `Servicio` y los cinco métodos de persistencia. |
+| `models/productoModels` | [`src/models/productoModels.js`](../src/models/productoModels.js) | Tipo `Producto` y los cinco métodos de persistencia. |
+| `controllers/controllerServicios` | [`src/controllers/controllerServicios.js`](../src/controllers/controllerServicios.js) | Los cinco handlers HTTP de servicios, sus parámetros y respuestas. |
+| `controllers/controllerProductos` | [`src/controllers/controllerProductos.js`](../src/controllers/controllerProductos.js) | Los cinco handlers HTTP de productos, sus parámetros y respuestas. |
+| `routes/routeServicios` | [`src/routes/routeServicios.js`](../src/routes/routeServicios.js) | Router CRUD de `/servicios` y tabla de rutas. |
+| `routes/routeProductos` | [`src/routes/routeProductos.js`](../src/routes/routeProductos.js) | Router CRUD de `/productos` y tabla de rutas. |
+
+## Tipos documentados
+
+- `Servicio`: `id`, `nombre`, `descripcion` (definido en `servicioModels.js`).
+- `Producto`: `id`, `nombre`, `descripcion` (definido en `productoModels.js`).
+- `ServiciosQueries` y `ProductosQueries`: mapas de consultas SQL.
+- `ErrorResponse` y las respuestas de éxito están especificadas en
+  [`openapi.yaml`](./openapi.yaml).
+
+## Ejemplo de anotación en el código
+
+Así está documentado, por ejemplo, `encontrarServiciosPorId`:
+
+```js
+/**
+ * Busca un servicio por su identificador.
+ * @async
+ * @function encontrarServiciosPorId
+ * @memberof servicioModels
+ * @param {number|string} id - Identificador del servicio.
+ * @returns {Promise<Servicio|undefined>} El servicio o `undefined` si no existe.
+ * @throws {Error} Si falla la consulta o el `id` no es válido para PostgreSQL.
+ */
+async encontrarServiciosPorId(id) {
+```
+
+Los parámetros de Express se documentan como `{Object}` para que el generador
+de JSDoc estándar pueda procesarlos sin plugins adicionales. Los detalles de
+`req` y `resp` se explican en la descripción de cada handler.
+
+## Generar la documentación HTML
+
+Desde la raíz del proyecto:
+
+```bash
+npx jsdoc -r src -d docs/jsdoc-output
+```
+
+Abrir `docs/jsdoc-output/index.html`. El comando es recursivo (`-r`), recorre
+todo `src/` y no modifica ningún archivo de código.
+
+## Generar solo un módulo
+
+```bash
+npx jsdoc src/models/servicioModels.js -d docs/jsdoc-output
+```
+
+## Relación con OpenAPI
+
+- **OpenAPI** (`docs/openapi.yaml`) describe el contrato HTTP público.
+- **JSDoc** (en `src/`) describe la implementación interna: módulos, funciones,
+  parámetros y tipos.
+
+Ambos deben mantenerse alineados: un cambio en un endpoint implica actualizar
+el controlador, su JSDoc, el router y `docs/openapi.yaml`.

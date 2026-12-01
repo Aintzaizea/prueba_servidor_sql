@@ -1,3 +1,36 @@
+/**
+ * Consultas SQL parametrizadas usadas por los modelos.
+ *
+ * Todas las consultas usan placeholders `$1`, `$2` y `$3` para evitar
+ * inyección SQL. Los `INSERT`, `UPDATE` y `DELETE` incluyen `RETURNING *`.
+ *
+ * @module basesdedatos/consultas
+ */
+
+/**
+ * Consultas del recurso servicios.
+ * @typedef {Object} ServiciosQueries
+ * @property {string} getAllServices - `SELECT * FROM servicios`.
+ * @property {string} getAServiceById - `SELECT * FROM servicios WHERE id = $1`.
+ * @property {string} createService - `INSERT` con `COALESCE($2, 'Sin descripción')` y `RETURNING *`.
+ * @property {string} updateService - `UPDATE` de `nombre` y `descripcion` por `id` con `RETURNING *`.
+ * @property {string} deleteService - `DELETE` por `id` con `RETURNING *`.
+ */
+
+/**
+ * Consultas del recurso productos.
+ * @typedef {Object} ProductosQueries
+ * @property {string} getAllProducts - `SELECT * FROM productos`.
+ * @property {string} getAProductById - `SELECT * FROM productos WHERE id = $1`.
+ * @property {string} createProduct - `INSERT` de `nombre` y `descripcion` con `RETURNING *`.
+ * @property {string} updateProduct - `UPDATE` de `nombre` y `descripcion` por `id` con `RETURNING *`.
+ * @property {string} deleteProduct - `DELETE` por `id` con `RETURNING *`.
+ */
+
+/**
+ * Mapa de consultas del recurso servicios.
+ * @constant {ServiciosQueries} serviciosQueries
+ */
 export const serviciosQueries = {
     getAllServices: `SELECT *
                      FROM servicios`,
@@ -21,6 +54,10 @@ export const serviciosQueries = {
                     RETURNING *`
 };
 
+/**
+ * Mapa de consultas del recurso productos.
+ * @constant {ProductosQueries} productosQueries
+ */
 export const productosQueries = {
     getAllProducts: `SELECT *
                      FROM productos`,

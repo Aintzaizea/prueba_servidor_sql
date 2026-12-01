@@ -1,0 +1,631 @@
+openapi: 3.0.3
+
+info:
+  title: API de Servicios y Productos
+  version: 1.0.0
+  description: |
+    API REST construida con **Express 5**, **PostgreSQL** (`pg`) y **helmet**
+    para gestionar dos recursos: **servicios** y **productos**. Ambos recursos
+    exponen el mismo conjunto de operaciones CRUD.
+
+    ### Convenciones de respuesta
+    - Todas las respuestas son `application/json`.
+    - Éxito: `{ "ok": true, ... }`.
+    - Error: `{ "ok": false, "msg": "..." }`.
+
+    ### Validación
+    Al crear (`POST`) o actualizar (`PUT`) un recurso, `nombre` y `descripcion`
+    son obligatorios y no pueden ser cadenas vacías.
+
+    ### CORS
+    Los orígenes permitidos se definen en la variable de entorno `CORS_ORIGIN`
+    (lista separada por comas). Si no se define, se permiten los orígenes
+    locales de desarrollo en los puertos `3000`, `5173` y `4200`. Las
+    peticiones sin cabecera `Origin` (curl, Postman, servidor a servidor) se
+    aceptan. Un origen no permitido recibe `403`.
+
+    ### Versionado semántico
+    Esta API sigue [SemVer 2.0.0](https://semver.org/lang/es/). La versión
+    actual es `1.0.0`, la misma declarada en `package.json` y detallada en
+    `docs/VERSIONING.md`.
+
+    ### Limitaciones conocidas
+    - No hay autenticación implementada (la variable `API_KEY` existe pero
+      todavía no se utiliza).
+    - Un `id` no numérico provoca un error de PostgreSQL y una respuesta `500`.
+    - Un cuerpo JSON mal formado provoca una respuesta `500` con el manejador
+      de errores actual.
+  contact:
+    name: Proyecto prueba_servidor
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+servers:
+  - url: http://localhost:3001
+    description: Servidor local de desarrollo (valor por defecto de PORT)
+  - url: http://127.0.0.1:3001
+    description: Servidor local de desarrollo accesible por loopback IPv4
+
+tags:
+  - name: Servicios
+    description: Operaciones CRUD sobre la tabla `servicios`.
+  - name: Productos
+    description: Operaciones CRUD sobre la tabla `productos`.
+
+paths:
+  /servicios:
+    get:
+      tags:
+        - Servicios
+      summary: Lista todos los servicios
+      description: Devuelve todos los registros de la tabla `servicios`.
+      operationId: obtenerServicios
+      responses:
+        '200':
+          description: Lista de servicios obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioListResponse'
+              example:
+                ok: true
+                servicio:
+                  - id: 1
+                    nombre: "Consultoría"
+                    descripcion: "Asesoría técnica especializada"
+                  - id: 2
+                    nombre: "Soporte"
+                    descripcion: "Soporte técnico remoto"
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+    post:
+      tags:
+        - Servicios
+      summary: Crea un servicio
+      description: |
+        Inserta un nuevo servicio. `nombre` y `descripcion` son obligatorios.
+        La consulta SQL aplica `COALESCE` a la descripción, pero el controlador
+        rechaza la petición si `descripcion` no se envía.
+      operationId: crearServicio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioInput'
+            example:
+              nombre: "Consultoría"
+              descripcion: "Asesoría técnica especializada"
+      responses:
+        '201':
+          description: Servicio creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioItemResponse'
+              example:
+                ok: true
+                servicio:
+                  id: 3
+                  nombre: "Consultoría"
+                  descripcion: "Asesoría técnica especializada"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /servicios/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ServicioId'
+
+    get:
+      tags:
+        - Servicios
+      summary: Obtiene un servicio por su ID
+      description: Devuelve el servicio cuyo `id` coincide con el parámetro.
+      operationId: obtenerServiciosPorId
+      responses:
+        '200':
+          description: Servicio encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioItemResponse'
+              example:
+                ok: true
+                servicio:
+                  id: 1
+                  nombre: "Consultoría"
+                  descripcion: "Asesoría técnica especializada"
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '404':
+          $ref: '#/components/responses/ServicioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+    put:
+      tags:
+        - Servicios
+      summary: Actualiza un servicio
+      description: |
+        Reemplaza `nombre` y `descripcion` del servicio indicado. Ambos campos
+        son obligatorios.
+      operationId: actualizarServicio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioInput'
+            example:
+              nombre: "Consultoría avanzada"
+              descripcion: "Asesoría técnica y estratégica"
+      responses:
+        '200':
+          description: Servicio actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioItemResponse'
+              example:
+                ok: true
+                servicio:
+                  id: 1
+                  nombre: "Consultoría avanzada"
+                  descripcion: "Asesoría técnica y estratégica"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '404':
+          $ref: '#/components/responses/ServicioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+    delete:
+      tags:
+        - Servicios
+      summary: Elimina un servicio
+      description: Elimina el servicio indicado y devuelve el registro eliminado.
+      operationId: borrarServicio
+      responses:
+        '200':
+          description: Servicio eliminado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioDeleteResponse'
+              example:
+                ok: true
+                msg: "Servicio eliminado"
+                servicio:
+                  id: 1
+                  nombre: "Consultoría"
+                  descripcion: "Asesoría técnica especializada"
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '404':
+          $ref: '#/components/responses/ServicioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /productos:
+    get:
+      tags:
+        - Productos
+      summary: Lista todos los productos
+      description: Devuelve todos los registros de la tabla `productos`.
+      operationId: obtenerProductos
+      responses:
+        '200':
+          description: Lista de productos obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoListResponse'
+              example:
+                ok: true
+                producto:
+                  - id: 1
+                    nombre: "Licencia anual"
+                    descripcion: "Acceso al software durante un año"
+                  - id: 2
+                    nombre: "Curso introductorio"
+                    descripcion: "Formación básica de 8 horas"
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+    post:
+      tags:
+        - Productos
+      summary: Crea un producto
+      description: Inserta un nuevo producto. `nombre` y `descripcion` son obligatorios.
+      operationId: crearProducto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoInput'
+            example:
+              nombre: "Licencia anual"
+              descripcion: "Acceso al software durante un año"
+      responses:
+        '201':
+          description: Producto creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoItemResponse'
+              example:
+                ok: true
+                producto:
+                  id: 3
+                  nombre: "Licencia anual"
+                  descripcion: "Acceso al software durante un año"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /productos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProductoId'
+
+    get:
+      tags:
+        - Productos
+      summary: Obtiene un producto por su ID
+      description: Devuelve el producto cuyo `id` coincide con el parámetro.
+      operationId: obtenerProductosPorId
+      responses:
+        '200':
+          description: Producto encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoItemResponse'
+              example:
+                ok: true
+                producto:
+                  id: 1
+                  nombre: "Licencia anual"
+                  descripcion: "Acceso al software durante un año"
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+    put:
+      tags:
+        - Productos
+      summary: Actualiza un producto
+      description: |
+        Reemplaza `nombre` y `descripcion` del producto indicado. Ambos campos
+        son obligatorios.
+      operationId: editarProducto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoInput'
+            example:
+              nombre: "Licencia bianual"
+              descripcion: "Acceso al software durante dos años"
+      responses:
+        '200':
+          description: Producto actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoItemResponse'
+              example:
+                ok: true
+                producto:
+                  id: 1
+                  nombre: "Licencia bianual"
+                  descripcion: "Acceso al software durante dos años"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+    delete:
+      tags:
+        - Productos
+      summary: Elimina un producto
+      description: Elimina el producto indicado y devuelve el registro eliminado.
+      operationId: borrarProducto
+      responses:
+        '200':
+          description: Producto eliminado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoDeleteResponse'
+              example:
+                ok: true
+                msg: "Producto eliminado"
+                producto:
+                  id: 1
+                  nombre: "Licencia anual"
+                  descripcion: "Acceso al software durante un año"
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+components:
+  parameters:
+    ServicioId:
+      name: id
+      in: path
+      required: true
+      description: |
+        Identificador numérico del servicio. Un valor no numérico provoca un
+        error de PostgreSQL y una respuesta `500`.
+      schema:
+        type: integer
+        format: int32
+        example: 1
+
+    ProductoId:
+      name: id
+      in: path
+      required: true
+      description: |
+        Identificador numérico del producto. Un valor no numérico provoca un
+        error de PostgreSQL y una respuesta `500`.
+      schema:
+        type: integer
+        format: int32
+        example: 1
+
+  schemas:
+    Servicio:
+      type: object
+      description: Registro de la tabla `servicios`.
+      x-database-table: servicios
+      required:
+        - id
+        - nombre
+        - descripcion
+      properties:
+        id:
+          type: integer
+          format: int32
+          readOnly: true
+          example: 1
+        nombre:
+          type: string
+          example: "Consultoría"
+        descripcion:
+          type: string
+          example: "Asesoría técnica especializada"
+
+    Producto:
+      type: object
+      description: Registro de la tabla `productos`.
+      x-database-table: productos
+      required:
+        - id
+        - nombre
+        - descripcion
+      properties:
+        id:
+          type: integer
+          format: int32
+          readOnly: true
+          example: 1
+        nombre:
+          type: string
+          example: "Licencia anual"
+        descripcion:
+          type: string
+          example: "Acceso al software durante un año"
+
+    ServicioInput:
+      type: object
+      description: Datos necesarios para crear o actualizar un servicio.
+      additionalProperties: false
+      required:
+        - nombre
+        - descripcion
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          example: "Consultoría"
+        descripcion:
+          type: string
+          minLength: 1
+          example: "Asesoría técnica especializada"
+
+    ProductoInput:
+      type: object
+      description: Datos necesarios para crear o actualizar un producto.
+      additionalProperties: false
+      required:
+        - nombre
+        - descripcion
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          example: "Licencia anual"
+        descripcion:
+          type: string
+          minLength: 1
+          example: "Acceso al software durante un año"
+
+    ServicioListResponse:
+      type: object
+      required:
+        - ok
+        - servicio
+      properties:
+        ok:
+          type: boolean
+          example: true
+        servicio:
+          type: array
+          items:
+            $ref: '#/components/schemas/Servicio'
+
+    ProductoListResponse:
+      type: object
+      required:
+        - ok
+        - producto
+      properties:
+        ok:
+          type: boolean
+          example: true
+        producto:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+
+    ServicioItemResponse:
+      type: object
+      required:
+        - ok
+        - servicio
+      properties:
+        ok:
+          type: boolean
+          example: true
+        servicio:
+          $ref: '#/components/schemas/Servicio'
+
+    ProductoItemResponse:
+      type: object
+      required:
+        - ok
+        - producto
+      properties:
+        ok:
+          type: boolean
+          example: true
+        producto:
+          $ref: '#/components/schemas/Producto'
+
+    ServicioDeleteResponse:
+      type: object
+      required:
+        - ok
+        - msg
+        - servicio
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: "Servicio eliminado"
+        servicio:
+          $ref: '#/components/schemas/Servicio'
+
+    ProductoDeleteResponse:
+      type: object
+      required:
+        - ok
+        - msg
+        - producto
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: "Producto eliminado"
+        producto:
+          $ref: '#/components/schemas/Producto'
+
+    ErrorResponse:
+      type: object
+      required:
+        - ok
+        - msg
+      properties:
+        ok:
+          type: boolean
+          enum:
+            - false
+          example: false
+        msg:
+          type: string
+          example: "Error de servidor"
+
+  responses:
+    SolicitudInvalida:
+      description: |
+        Faltan `nombre` o `descripcion`, o alguno de ellos está vacío.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "El nombre y la descripción son obligatorios"
+
+    ServicioNoEncontrado:
+      description: No existe un servicio con el `id` indicado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Servicio no encontrado"
+
+    ProductoNoEncontrado:
+      description: No existe un producto con el `id` indicado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Producto no encontrado"
+
+    OrigenNoPermitido:
+      description: |
+        El origen de la petición no está incluido en la lista `CORS_ORIGIN`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Origen no permitido por CORS: http://ejemplo.com"
+
+    ErrorServidor:
+      description: Error interno del servidor o fallo de conexión con PostgreSQL.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Error de servidor"
