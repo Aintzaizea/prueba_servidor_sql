@@ -7,7 +7,7 @@ export const serviciosQueries = {
                       WHERE id = $1`,
 
     createService: `INSERT INTO servicios (nombre, descripcion)
-                    VALUES ($1, $2)
+                    VALUES ($1, COALESCE($2, 'Sin descripción'))
                     RETURNING *`,
 
     updateService: `UPDATE servicios
