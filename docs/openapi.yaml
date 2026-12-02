@@ -91,8 +91,9 @@ paths:
       summary: Crea un servicio
       description: |
         Inserta un nuevo servicio. `nombre` y `descripcion` son obligatorios.
-        La consulta SQL aplica `COALESCE` a la descripción, pero el controlador
-        rechaza la petición si `descripcion` no se envía.
+        La consulta SQL aplica `COALESCE` a la descripción, pero el middleware
+        de validación rechaza la petición si `descripcion` no se envía. El
+        nombre se recorta y no puede superar los 255 caracteres.
       operationId: crearServicio
       requestBody:
         required: true
@@ -117,7 +118,7 @@ paths:
                   nombre: "Consultoría"
                   descripcion: "Asesoría técnica especializada"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaServicio'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '500':
@@ -147,7 +148,7 @@ paths:
                   nombre: "Consultoría"
                   descripcion: "Asesoría técnica especializada"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaServicio'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -186,7 +187,7 @@ paths:
                   nombre: "Consultoría avanzada"
                   descripcion: "Asesoría técnica y estratégica"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaServicio'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -215,7 +216,7 @@ paths:
                   nombre: "Consultoría"
                   descripcion: "Asesoría técnica especializada"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaServicio'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -255,7 +256,10 @@ paths:
       tags:
         - Productos
       summary: Crea un producto
-      description: Inserta un nuevo producto. `nombre` y `descripcion` son obligatorios.
+      description: |
+        Inserta un nuevo producto. `nombre` y `descripcion` son obligatorios.
+        El middleware de validación rechaza la petición si falta alguno. El
+        nombre se recorta y no puede superar los 255 caracteres.
       operationId: crearProducto
       requestBody:
         required: true
@@ -280,7 +284,7 @@ paths:
                   nombre: "Licencia anual"
                   descripcion: "Acceso al software durante un año"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaProducto'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '500':
@@ -310,7 +314,7 @@ paths:
                   nombre: "Licencia anual"
                   descripcion: "Acceso al software durante un año"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaProducto'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -349,7 +353,7 @@ paths:
                   nombre: "Licencia bianual"
                   descripcion: "Acceso al software durante dos años"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaProducto'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -378,7 +382,7 @@ paths:
                   nombre: "Licencia anual"
                   descripcion: "Acceso al software durante un año"
         '400':
-          $ref: '#/components/responses/SolicitudInvalida'
+          $ref: '#/components/responses/SolicitudInvalidaProducto'
         '403':
           $ref: '#/components/responses/OrigenNoPermitido'
         '404':
@@ -468,6 +472,7 @@ components:
         nombre:
           type: string
           minLength: 1
+          maxLength: 255
           example: "Consultoría"
         descripcion:
           type: string
@@ -485,6 +490,7 @@ components:
         nombre:
           type: string
           minLength: 1
+          maxLength: 255
           example: "Licencia anual"
         descripcion:
           type: string
@@ -590,19 +596,88 @@ components:
           type: string
           example: "Error de servidor"
 
+    ValidationErrorResponse:
+      type: object
+      required:
+        - ok
+        - errores
+      properties:
+        ok:
+          type: boolean
+          enum:
+            - false
+          example: false
+        errores:
+          type: object
+          description: |
+            Resultado de `validationResult(req).mapped()`: una entrada por
+            campo inválido, indexada por el nombre del campo.
+          additionalProperties:
+            type: object
+            required:
+              - msg
+              - param
+              - location
+            properties:
+              value: {}
+              msg:
+                type: string
+                example: "El nombre es obligatorio"
+              param:
+                type: string
+                example: "nombre"
+              location:
+                type: string
+                enum:
+                  - body
+                  - params
+                  - query
+                example: "body"
+
   responses:
-    SolicitudInvalida:
+    SolicitudInvalidaServicio:
       description: |
-        La petición no es válida: el `id` de la ruta no es un entero positivo,
-        faltan `nombre` o `descripcion`, alguno está vacío, el cuerpo no es un
-        JSON válido o el cuerpo supera el tamaño permitido.
+        La petición de servicios no es válida: el `id` de la ruta no es un
+        entero positivo, faltan `nombre` o `descripcion`, alguno está vacío o
+        no es texto, o el nombre supera 255 caracteres. Un cuerpo JSON mal
+        formado también devuelve `400`, pero con el formato `{ ok, msg }` del
+        manejador global de errores.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            oneOf:
+              - $ref: '#/components/schemas/ValidationErrorResponse'
+              - $ref: '#/components/schemas/ErrorResponse'
           example:
             ok: false
-            msg: "El nombre y la descripción son obligatorios"
+            errores:
+              nombre:
+                value: ""
+                msg: "El nombre es obligatorio"
+                param: "nombre"
+                location: "body"
+
+    SolicitudInvalidaProducto:
+      description: |
+        La petición de productos no es válida: el `id` de la ruta no es un
+        entero positivo, faltan `nombre` o `descripcion`, alguno está vacío o
+        no es texto, o el nombre supera 255 caracteres. Un cuerpo JSON mal
+        formado también devuelve `400`, pero con el formato `{ ok, msg }` del
+        manejador global de errores.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ValidationErrorResponse'
+              - $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            errores:
+              nombre:
+                value: ""
+                msg: "El nombre es obligatorio"
+                param: "nombre"
+                location: "body"
 
     ServicioNoEncontrado:
       description: No existe un servicio con el `id` indicado.

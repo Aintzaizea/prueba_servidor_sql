@@ -79,9 +79,9 @@ export const obtenerProductosPorId = async (req, resp) => {
 /**
  * `POST /productos` — Crea un producto.
  *
- * Valida que `nombre` y `descripcion` estén presentes y no sean cadenas
- * vacías. Respuestas: `201` con el producto creado; `400` si falta algún
- * campo; `500` ante error.
+ * La validación del cuerpo la realiza `validarProducto` en la ruta.
+ * Respuestas: `201` con el producto creado; `400` si el middleware detecta
+ * errores; `500` ante error.
  *
  * @async
  * @function crearProducto
@@ -94,13 +94,6 @@ export const obtenerProductosPorId = async (req, resp) => {
 export const crearProducto = async (req, resp) => {
     try {
         const { nombre, descripcion } = req.body || {};
-
-        if (!nombre || !descripcion) {
-            return resp.status(400).json({
-                ok: false,
-                msg: "El nombre y la descripción son obligatorios"
-            });
-        }
 
         const producto = await productoModels.crearUnProducto(nombre, descripcion);
 
@@ -120,9 +113,9 @@ export const crearProducto = async (req, resp) => {
 /**
  * `PUT /productos/:id` — Actualiza un producto.
  *
- * Valida `nombre` y `descripcion`. Respuestas: `200` con el producto
- * actualizado; `400` si falta algún campo; `404` si no existe; `500` ante
- * error.
+ * La validación la realiza `validarActualizacionProducto` en la ruta.
+ * Respuestas: `200` con el producto actualizado; `400` si el middleware
+ * detecta errores; `404` si no existe; `500` ante error.
  *
  * @async
  * @function editarProducto
@@ -136,13 +129,6 @@ export const editarProducto = async (req, resp) => {
     try {
         const { id } = req.params;
         const { nombre, descripcion } = req.body || {};
-
-        if (!nombre || !descripcion) {
-            return resp.status(400).json({
-                ok: false,
-                msg: "El nombre y la descripción son obligatorios"
-            });
-        }
 
         const producto = await productoModels.updatearProducto(id, nombre, descripcion);
 

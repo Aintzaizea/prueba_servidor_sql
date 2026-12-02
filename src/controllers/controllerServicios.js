@@ -79,9 +79,9 @@ export const obtenerServiciosPorId = async (req, resp) => {
 /**
  * `POST /servicios` — Crea un servicio.
  *
- * Valida que `nombre` y `descripcion` estén presentes y no sean cadenas
- * vacías. Respuestas: `201` con el servicio creado; `400` si falta algún
- * campo; `500` ante error.
+ * La validación del cuerpo la realiza `validarServicio` en la ruta.
+ * Respuestas: `201` con el servicio creado; `400` si el middleware detecta
+ * errores; `500` ante error.
  *
  * @async
  * @function crearServicio
@@ -94,13 +94,6 @@ export const obtenerServiciosPorId = async (req, resp) => {
 export const crearServicio = async (req, resp) => {
     try {
         const { nombre, descripcion } = req.body || {};
-
-        if (!nombre || !descripcion) {
-            return resp.status(400).json({
-                ok: false,
-                msg: "El nombre y la descripción son obligatorios"
-            });
-        }
 
         const servicio = await servicioModels.crearUnServicio(nombre, descripcion);
 
@@ -120,9 +113,9 @@ export const crearServicio = async (req, resp) => {
 /**
  * `PUT /servicios/:id` — Actualiza un servicio.
  *
- * Valida `nombre` y `descripcion`. Respuestas: `200` con el servicio
- * actualizado; `400` si falta algún campo; `404` si no existe; `500` ante
- * error.
+ * La validación la realiza `validarActualizacionServicio` en la ruta.
+ * Respuestas: `200` con el servicio actualizado; `400` si el middleware
+ * detecta errores; `404` si no existe; `500` ante error.
  *
  * @async
  * @function actualizarServicio
@@ -136,13 +129,6 @@ export const actualizarServicio = async (req, resp) => {
     try {
         const { id } = req.params;
         const { nombre, descripcion } = req.body || {};
-
-        if (!nombre || !descripcion) {
-            return resp.status(400).json({
-                ok: false,
-                msg: "El nombre y la descripción son obligatorios"
-            });
-        }
 
         const servicio = await servicioModels.updatearServicio(id, nombre, descripcion); // el modelo recibe (id, nombre, descripcion) en orden por $
 

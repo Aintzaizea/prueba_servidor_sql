@@ -35,7 +35,9 @@ en [`jsdoc.json`](../jsdoc.json).
 | `models/productoModels` | [`src/models/productoModels.js`](../src/models/productoModels.js) | Tipo `Producto` y los cinco métodos de persistencia. |
 | `controllers/controllerServicios` | [`src/controllers/controllerServicios.js`](../src/controllers/controllerServicios.js) | Los cinco handlers HTTP de servicios, sus parámetros y respuestas. |
 | `controllers/controllerProductos` | [`src/controllers/controllerProductos.js`](../src/controllers/controllerProductos.js) | Los cinco handlers HTTP de productos, sus parámetros y respuestas. |
-| `middlewares/validarId` | [`src/middlewares/validarId.js`](../src/middlewares/validarId.js) | Validación del parámetro `id` antes de consultar PostgreSQL. |
+| `middlewares/validateInputs` | [`src/middlewares/validateInputs.js`](../src/middlewares/validateInputs.js) | Middleware que responde `400` con el resultado de `errores.mapped()`. |
+| `middlewares/servicioValidators` | [`src/middlewares/servicioValidators.js`](../src/middlewares/servicioValidators.js) | Reglas y middlewares de validación del recurso servicios. |
+| `middlewares/productoValidators` | [`src/middlewares/productoValidators.js`](../src/middlewares/productoValidators.js) | Reglas y middlewares de validación del recurso productos. |
 | `routes/routeServicios` | [`src/routes/routeServicios.js`](../src/routes/routeServicios.js) | Router CRUD de `/servicios` y tabla de rutas. |
 | `routes/routeProductos` | [`src/routes/routeProductos.js`](../src/routes/routeProductos.js) | Router CRUD de `/productos` y tabla de rutas. |
 
