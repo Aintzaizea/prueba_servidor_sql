@@ -1,0 +1,18 @@
+{
+  "source": {
+    "include": ["src"],
+    "includePattern": "\\.js$"
+  },
+  "opts": {
+    "destination": "docs/jsdoc-api/",
+    "recurse": true,
+    "readme": "docs/JSDOC.md"
+  },
+  "templates": {
+    "cleverLinks": false,
+    "monospaceLinks": false,
+    "default": {
+      "outputSourceFiles": true
+    }
+  }
+}

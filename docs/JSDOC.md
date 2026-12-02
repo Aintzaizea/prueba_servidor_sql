@@ -11,6 +11,18 @@
 `docs/JSDOC.md` ya no duplica las anotaciones para evitar que se desincronicen
 del código.
 
+## Generar la documentación HTML
+
+JSDoc está instalado como dependencia de desarrollo. Desde la raíz del proyecto:
+
+```powershell
+npm run docs:jsdoc
+```
+
+El resultado se escribe en `docs/jsdoc-api/` (carpeta ignorada por Git). Abre
+`docs/jsdoc-api/index.html` en el navegador para verlo. La configuración está
+en [`jsdoc.json`](../jsdoc.json).
+
 ## Módulos documentados
 
 | Módulo | Archivo | Qué documenta |
@@ -49,7 +61,7 @@ Así está documentado, por ejemplo, `encontrarServiciosPorId`:
  * @returns {Promise<Servicio|undefined>} El servicio o `undefined` si no existe.
  * @throws {Error} Si falla la consulta o el `id` no es válido para PostgreSQL.
  */
-async encontrarServiciosPorId(id) {
+async encontrarServiciosPorId(id) 
 ```
 
 Los parámetros de Express se documentan como `{Object}` para que el generador
