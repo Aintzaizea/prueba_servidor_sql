@@ -48,13 +48,6 @@ const port = process.env.PORT || 3001;
  */
 const docsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs");
 
-// pgConnect()
-//     .then ((resp) => {
-//         console.log("Base de datos conectada")
-//     })
-//     .catch((error) => {
-//         console.error("No se pudo conectar a la base de datos:", error.message)
-//     })
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
