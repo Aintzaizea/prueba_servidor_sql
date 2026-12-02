@@ -84,22 +84,23 @@ Abrir `docs/jsdoc-output/index.html`. Ver [`JSDOC.md`](./JSDOC.md) para el
 
 ## Modelo de datos
 
-El repositorio no incluye el script de creación de las tablas. Los esquemas se
-han inferido de las consultas SQL (`src/basesdedatos/consultas.js`) y de las
-respuestas de los controladores:
+El esquema está en [`scripts/schema.sql`](../scripts/schema.sql) y se puede
+aplicar con `node scripts/init-db.js` o pegándolo en el SQL Editor de Supabase.
+Coincide con las consultas de `src/basesdedatos/consultas.js`:
 
 - Tabla `servicios`: `id`, `nombre`, `descripcion`.
 - Tabla `productos`: `id`, `nombre`, `descripcion`.
-- Base de datos: `api-node-pg` en `127.0.0.1:5432`.
-- Credenciales: variables `PG_USER` y `PG_PASSWORD`.
+- Producción: base de datos PostgreSQL de Supabase, vía `DATABASE_URL`.
+- Desarrollo local: base `api-node-pg` en `127.0.0.1:5432`, vía `PG_USER` y `PG_PASSWORD`.
 
 ## Configuración relevante
 
 | Variable | Uso |
 | --- | --- |
 | `PORT` | Puerto HTTP (por defecto `3001`). |
-| `PG_USER` | Usuario de PostgreSQL. |
-| `PG_PASSWORD` | Contraseña de PostgreSQL. |
+| `DATABASE_URL` | Cadena de conexión a PostgreSQL (Supabase en producción). Tiene prioridad sobre las variables `PG_*`. |
+| `PG_USER` | Usuario de PostgreSQL local (solo si no hay `DATABASE_URL`). |
+| `PG_PASSWORD` | Contraseña de PostgreSQL local (solo si no hay `DATABASE_URL`). |
 | `CORS_ORIGIN` | Orígenes permitidos, separados por comas. |
 | `API_KEY` | Reservada; la API todavía no la utiliza. |
 

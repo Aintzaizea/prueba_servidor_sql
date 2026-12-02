@@ -1,7 +1,7 @@
 /**
  * Configuración y exportación del pool de conexiones a PostgreSQL.
  *
- * En producción (Render) la cadena de conexión se lee de `DATABASE_URL`.
+ * En producción (Supabase) la cadena de conexión se lee de `DATABASE_URL`.
  * En desarrollo local, si esa variable no existe, se usan `PG_USER` y
  * `PG_PASSWORD` contra la base `api-node-pg` en `127.0.0.1:5432`.
  *
@@ -14,7 +14,7 @@ import "dotenv/config";
 import { Pool } from "pg";
 
 /**
- * Cadena de conexión inyectada por Render.
+ * Cadena de conexión de la base de datos (Supabase en producción).
  * @constant {string|undefined} connectionString
  */
 const connectionString = process.env.DATABASE_URL;
@@ -30,8 +30,8 @@ const esLocal =
 /**
  * Pool reutilizable de conexiones a PostgreSQL.
  *
- * Render exige SSL para conexiones externas y admite TLS en las internas con
- * certificado autofirmado, por eso se usa `rejectUnauthorized: false`.
+ * Supabase exige SSL para conexiones externas, por eso se usa
+ * `rejectUnauthorized: false` fuera de local.
  *
  * @constant {Object} pool
  */
