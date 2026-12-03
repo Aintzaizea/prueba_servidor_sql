@@ -1,12 +1,12 @@
 openapi: 3.0.3
 
 info:
-  title: API de Servicios y Productos
+  title: API de Servicios, Productos y Usuarios
   version: 1.0.0
   description: |
     API REST construida con **Express 5**, **PostgreSQL** (`pg`) y **helmet**
-    para gestionar dos recursos: **servicios** y **productos**. Ambos recursos
-    exponen el mismo conjunto de operaciones CRUD.
+    para gestionar **servicios**, **productos** y **usuarios**. Servicios y
+    productos exponen un CRUD completo; usuarios permite registrarse y listar.
 
     ### Convenciones de respuesta
     - Todas las respuestas son `application/json`.
@@ -50,11 +50,16 @@ servers:
   - url: http://127.0.0.1:3001
     description: Servidor local de desarrollo accesible por loopback IPv4
 
+# La API todavía no valida credenciales; se declara explícitamente sin seguridad.
+security: []
+
 tags:
   - name: Servicios
     description: Operaciones CRUD sobre la tabla `servicios`.
   - name: Productos
     description: Operaciones CRUD sobre la tabla `productos`.
+  - name: Usuarios
+    description: Registro y listado de usuarios de la tabla `users`.
 
 paths:
   /servicios:
@@ -390,6 +395,122 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
+  /new:
+    post:
+      tags:
+        - Usuarios
+      summary: Registra un usuario (alias)
+      description: |
+        Alias compatible de `POST /usuarios`. Mantiene las mismas reglas de
+        validación y respuestas.
+      operationId: crearUsuarioAlias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioInput'
+            example:
+              name: "Aintzane"
+              email: "aintzane@ejemplo.com"
+              password: "123456"
+      responses:
+        '201':
+          description: Usuario registrado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioItemResponse'
+              example:
+                ok: true
+                usuario:
+                  id: 1
+                  name: "Aintzane"
+                  email: "aintzane@ejemplo.com"
+                  role: "user"
+                  created_at: "2026-12-03T15:11:13.830Z"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalidaUsuario'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '409':
+          $ref: '#/components/responses/EmailDuplicado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /usuarios:
+    get:
+      tags:
+        - Usuarios
+      summary: Lista todos los usuarios
+      description: |
+        Devuelve todos los registros de la tabla `users`. La contraseña nunca
+        forma parte de la respuesta.
+      operationId: obtenerUsuarios
+      responses:
+        '200':
+          description: Lista de usuarios obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioListResponse'
+              example:
+                ok: true
+                msg: "Lista de usuarios recibida"
+                usuario:
+                  - id: 1
+                    name: "Aintzane"
+                    email: "aintzane@ejemplo.com"
+                    role: "user"
+                    created_at: "2026-12-03T15:11:13.830Z"
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+    post:
+      tags:
+        - Usuarios
+      summary: Registra un usuario
+      description: |
+        Crea un usuario. `name`, `email` y `password` son obligatorios; el email
+        debe ser válido y único, y la contraseña debe tener entre 6 y 10
+        caracteres. El nombre y el email se recortan antes de guardarse.
+      operationId: crearUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioInput'
+            example:
+              name: "Aintzane"
+              email: "aintzane@ejemplo.com"
+              password: "123456"
+      responses:
+        '201':
+          description: Usuario registrado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioItemResponse'
+              example:
+                ok: true
+                usuario:
+                  id: 1
+                  name: "Aintzane"
+                  email: "aintzane@ejemplo.com"
+                  role: "user"
+                  created_at: "2026-12-03T15:11:13.830Z"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalidaUsuario'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '409':
+          $ref: '#/components/responses/EmailDuplicado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
 components:
   parameters:
     ServicioId:
@@ -496,6 +617,94 @@ components:
           type: string
           minLength: 1
           example: "Acceso al software durante un año"
+
+    Usuario:
+      type: object
+      description: Registro público de la tabla `users` (sin contraseña).
+      x-database-table: users
+      required:
+        - id
+        - name
+        - email
+        - role
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int32
+          readOnly: true
+          example: 1
+        name:
+          type: string
+          example: "Aintzane"
+        email:
+          type: string
+          format: email
+          example: "aintzane@ejemplo.com"
+        role:
+          type: string
+          example: "user"
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          example: "2026-12-03T15:11:13.830Z"
+
+    UsuarioInput:
+      type: object
+      description: Datos necesarios para registrar un usuario.
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "Aintzane"
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: "aintzane@ejemplo.com"
+        password:
+          type: string
+          minLength: 6
+          maxLength: 10
+          format: password
+          example: "123456"
+
+    UsuarioListResponse:
+      type: object
+      required:
+        - ok
+        - msg
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: "Lista de usuarios recibida"
+        usuario:
+          type: array
+          items:
+            $ref: '#/components/schemas/Usuario'
+
+    UsuarioItemResponse:
+      type: object
+      required:
+        - ok
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        usuario:
+          $ref: '#/components/schemas/Usuario'
 
     ServicioListResponse:
       type: object
@@ -616,14 +825,17 @@ components:
             type: object
             required:
               - msg
-              - param
+              - path
               - location
             properties:
+              type:
+                type: string
+                example: "field"
               value: {}
               msg:
                 type: string
                 example: "El nombre es obligatorio"
-              param:
+              path:
                 type: string
                 example: "nombre"
               location:
@@ -652,9 +864,10 @@ components:
             ok: false
             errores:
               nombre:
+                type: "field"
                 value: ""
                 msg: "El nombre es obligatorio"
-                param: "nombre"
+                path: "nombre"
                 location: "body"
 
     SolicitudInvalidaProducto:
@@ -674,10 +887,42 @@ components:
             ok: false
             errores:
               nombre:
+                type: "field"
                 value: ""
                 msg: "El nombre es obligatorio"
-                param: "nombre"
+                path: "nombre"
                 location: "body"
+
+    SolicitudInvalidaUsuario:
+      description: |
+        La petición de registro no es válida: falta `name`, `email` o
+        `password`, el email no tiene formato válido o la contraseña no tiene
+        entre 6 y 10 caracteres. Un cuerpo JSON mal formado también devuelve
+        `400`, pero con el formato `{ ok, msg }` del manejador global.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ValidationErrorResponse'
+              - $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            errores:
+              email:
+                value: "no-es-un-email"
+                msg: "El email no es válido"
+                path: "email"
+                location: "body"
+
+    EmailDuplicado:
+      description: Ya existe un usuario con el email indicado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "El email ya está registrado"
 
     ServicioNoEncontrado:
       description: No existe un servicio con el `id` indicado.

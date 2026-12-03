@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "a7f3c1e2-5b4d-4e8f-9c1a-2d6b8e0f4a71",
-    "name": "API Servicios y Productos",
-    "description": "Coleccion de Postman para la API REST de `prueba_servidor_con_sql`.\n\n**Stack:** Express 5 + PostgreSQL (`pg`).\n\n### Convenciones de respuesta\n- Exito: `{ \"ok\": true, ... }`.\n- Error de negocio/servidor: `{ \"ok\": false, \"msg\": \"...\" }`.\n- Error de validacion (servicios y productos): `{ \"ok\": false, \"errores\": { campo: { msg, param, location } } }`.\n\n### Variables de coleccion\n- `baseUrl`: URL base del servidor (por defecto `http://localhost:3001`).\n- `servicioId`: ID usado en las peticiones de servicios. Se actualiza automaticamente al crear un servicio.\n- `productoId`: ID usado en las peticiones de productos. Se actualiza automaticamente al crear un producto.\n\n### Orden recomendado de ejecucion\n1. Arrancar el servidor (`npm start` o `npm run dev`).\n2. Ejecutar la carpeta **Servicios** o **Productos** en orden (Collection Runner).\n3. El `POST` guarda el ID creado y los siguientes `GET /:id`, `PUT /:id` y `DELETE /:id` lo reutilizan.\n\n> Nota: en servicios y productos, un `id` no numerico o fuera de rango devuelve `400` con `errores.id`.",
+    "name": "API Servicios, Productos y Usuarios",
+    "description": "Coleccion de Postman para la API REST de `prueba_servidor_con_sql`.\n\n**Stack:** Express 5 + PostgreSQL (`pg`).\n\n### Convenciones de respuesta\n- Exito: `{ \"ok\": true, ... }`.\n- Error de negocio/servidor: `{ \"ok\": false, \"msg\": \"...\" }`.\n- Error de validacion: `{ \"ok\": false, \"errores\": { campo: { msg, path, location } } }`.\n\n### Variables de coleccion\n- `baseUrl`: URL base del servidor (por defecto `http://localhost:3001`).\n- `servicioId`: ID usado en las peticiones de servicios. Se actualiza automaticamente al crear un servicio.\n- `productoId`: ID usado en las peticiones de productos. Se actualiza automaticamente al crear un producto.\n\n### Orden recomendado de ejecucion\n1. Arrancar el servidor (`npm start` o `npm run dev`).\n2. Ejecutar la carpeta **Servicios** o **Productos** en orden (Collection Runner).\n3. El `POST` guarda el ID creado y los siguientes `GET /:id`, `PUT /:id` y `DELETE /:id` lo reutilizan.\n\n> Nota: en servicios y productos, un `id` no numerico o fuera de rango devuelve `400` con `errores.id`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -449,6 +449,98 @@
               ]
             },
             "description": "Elimina el producto `{{productoId}}` y devuelve el registro eliminado.\n\nRespuestas: `200` con `{ ok, msg, producto }`; `404` si no existe; `500` ante error."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "description": "Registro y listado de usuarios de la tabla `users`. Las respuestas nunca incluyen la contrasena.",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"usuario es un array\", () => pm.expect(json.usuario).to.be.an(\"array\"));",
+                  "pm.test(\"no expone contrasenas\", () => {",
+                  "  json.usuario.forEach((u) => pm.expect(u).to.not.have.property(\"password\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "Devuelve todos los usuarios registrados (sin la columna `password`).\n\nRespuestas: `200` con `{ ok, msg, usuario[] }`; `500` ante error del servidor."
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"usuario tiene id\", () => pm.expect(json.usuario).to.have.property(\"id\"));",
+                  "pm.test(\"no expone la contrasena\", () => pm.expect(json.usuario).to.not.have.property(\"password\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario de prueba\",\n  \"email\": \"usuario{{$timestamp}}@ejemplo.com\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "Registra un usuario. El email se genera con `{{$timestamp}}` para evitar duplicados.\n\nRespuestas: `201` con `{ ok, usuario }`; `400` si la validacion falla; `409` si el email ya existe; `500` ante error."
           },
           "response": []
         }

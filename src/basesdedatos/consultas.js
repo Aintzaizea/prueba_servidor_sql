@@ -80,3 +80,28 @@ export const productosQueries = {
                     WHERE id = $1
                     RETURNING *`
 };
+
+/**
+ * Consultas del recurso usuarios.
+ *
+ * Nunca se devuelve la columna `password` al cliente: los `SELECT` y
+ * `RETURNING` enumeran solo los campos públicos.
+ *
+ * @typedef {Object} UsuariosQueries
+ * @property {string} createUser - `INSERT` de `name`, `email` y `password`.
+ * @property {string} traerUsuarios - `SELECT` de todos los usuarios.
+ */
+
+/**
+ * Mapa de consultas del recurso usuarios.
+ * @constant {UsuariosQueries} usuariosQueries
+ */
+export const usuariosQueries = {
+    createUser: `INSERT INTO users (name, email, password)
+                 VALUES ($1, $2, $3)
+                 RETURNING id, name, email, role, created_at`,
+
+    traerUsuarios: `SELECT id, name, email, role, created_at
+                    FROM users
+                    ORDER BY id`
+};

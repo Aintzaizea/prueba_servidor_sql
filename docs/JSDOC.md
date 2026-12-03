@@ -40,12 +40,17 @@ en [`jsdoc.json`](../jsdoc.json).
 | `middlewares/productoValidators` | [`src/middlewares/productoValidators.js`](../src/middlewares/productoValidators.js) | Reglas y middlewares de validación del recurso productos. |
 | `routes/routeServicios` | [`src/routes/routeServicios.js`](../src/routes/routeServicios.js) | Router CRUD de `/servicios` y tabla de rutas. |
 | `routes/routeProductos` | [`src/routes/routeProductos.js`](../src/routes/routeProductos.js) | Router CRUD de `/productos` y tabla de rutas. |
+| `models/usuarioModels` | [`src/models/usuarioModels.js`](../src/models/usuarioModels.js) | Tipo `Usuario` y los métodos de persistencia de usuarios. |
+| `controllers/controllerUsuarios` | [`src/controllers/controllerUsuarios.js`](../src/controllers/controllerUsuarios.js) | Handlers de registro y listado de usuarios. |
+| `routes/routeUsuarios` | [`src/routes/routeUsuarios.js`](../src/routes/routeUsuarios.js) | Router de `/usuarios` y alias `/new`. |
 
 ## Tipos documentados
 
 - `Servicio`: `id`, `nombre`, `descripcion` (definido en `servicioModels.js`).
 - `Producto`: `id`, `nombre`, `descripcion` (definido en `productoModels.js`).
-- `ServiciosQueries` y `ProductosQueries`: mapas de consultas SQL.
+- `Usuario`: `id`, `name`, `email`, `role`, `created_at` (sin `password`).
+- `ServiciosQueries`, `ProductosQueries` y `UsuariosQueries`: mapas de consultas
+  SQL.
 - `ErrorResponse` y las respuestas de éxito están especificadas en
   [`openapi.yaml`](./openapi.yaml).
 

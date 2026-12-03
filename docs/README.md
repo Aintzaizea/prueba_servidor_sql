@@ -81,6 +81,9 @@ Abrir `docs/jsdoc-output/index.html`. Ver [`JSDOC.md`](./JSDOC.md) para el
 | `POST` | `/productos` | Crea un producto. | `201` | `400`, `403`, `500` |
 | `PUT` | `/productos/{id}` | Actualiza un producto. | `200` | `400`, `403`, `404`, `500` |
 | `DELETE` | `/productos/{id}` | Elimina un producto. | `200` | `403`, `404`, `500` |
+| `POST` | `/usuarios` | Registra un usuario. | `201` | `400`, `403`, `409`, `500` |
+| `POST` | `/new` | Alias de registro de usuario. | `201` | `400`, `403`, `409`, `500` |
+| `GET` | `/usuarios` | Lista todos los usuarios (sin contraseñas). | `200` | `403`, `500` |
 
 ## Modelo de datos
 
@@ -90,6 +93,9 @@ Coincide con las consultas de `src/basesdedatos/consultas.js`:
 
 - Tabla `servicios`: `id`, `nombre`, `descripcion`.
 - Tabla `productos`: `id`, `nombre`, `descripcion`.
+- Tabla `users`: `id`, `name`, `email`, `password`, `role`, `created_at`.
+  La API nunca devuelve la columna `password`; de momento se almacena en texto
+  plano porque todavía no hay autenticación ni hash de contraseñas.
 - Producción: base de datos PostgreSQL de Supabase, vía `DATABASE_URL`.
 - Desarrollo local: base `api-node-pg` en `127.0.0.1:5432`, vía `PG_USER` y `PG_PASSWORD`.
 

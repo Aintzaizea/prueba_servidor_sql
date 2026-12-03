@@ -35,13 +35,23 @@ const esLocal =
  *
  * @constant {Object} pool
  */
+// export const pool = new Pool(
+//     connectionString
+//         ? {
+//             // connectionString,
+//             // ssl: esLocal ? false : { rejectUnauthorized: false }
+//         }
+//         : {
+//             user: process.env.PG_USER,
+//             host: "127.0.0.1",
+//             database: "api-node-pg",
+//             password: process.env.PG_PASSWORD,
+//             port: 5432
+//         }
+// );
+
 export const pool = new Pool(
-    connectionString
-        ? {
-            connectionString,
-            ssl: esLocal ? false : { rejectUnauthorized: false }
-        }
-        : {
+    {
             user: process.env.PG_USER,
             host: "127.0.0.1",
             database: "api-node-pg",

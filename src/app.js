@@ -32,6 +32,7 @@ import { fileURLToPath } from "node:url";
 import corsMiddleware from "./config/corsConfig.js";
 import routeServicios from "./routes/routeServicios.js";
 import routeProductos from "./routes/routeProductos.js";
+import routeUsuarios from "./routes/routeUsuarios.js";
 // import { pgConnect } from "./config/pgConnect.js"
 
 const app = express();
@@ -66,6 +67,7 @@ app.use(helmet());
 app.use(corsMiddleware);
 app.use ("/", routeServicios)
 app.use("/", routeProductos)
+app.use("/", routeUsuarios)
 
 /**
  * Manejador de errores de Express.

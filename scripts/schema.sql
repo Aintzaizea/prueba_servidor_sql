@@ -18,8 +18,18 @@ create table if not exists public.productos (
     descripcion text not null
 );
 
+create table if not exists public.users (
+    id serial primary key,
+    name varchar(255) not null,
+    email varchar(255) not null unique,
+    password varchar(255) not null,
+    role varchar(50) not null default 'user',
+    created_at timestamptz not null default now()
+);
+
 -- Cierra el acceso público de la Data API de Supabase (anon/authenticated).
 -- La API Express se conecta como `postgres` (propietario de las tablas), por lo
 -- que sigue funcionando con normalidad.
 alter table public.servicios enable row level security;
 alter table public.productos enable row level security;
+alter table public.users enable row level security;
