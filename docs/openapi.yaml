@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: API de Servicios, Productos y Usuarios
-  version: 1.0.0
+  version: 2.0.0
   description: |
     API REST construida con **Express 5**, **PostgreSQL** (`pg`) y **helmet**
     para gestionar **servicios**, **productos** y **usuarios**. Servicios y
@@ -17,23 +17,36 @@ info:
     Al crear (`POST`) o actualizar (`PUT`) un recurso, `nombre` y `descripcion`
     son obligatorios y no pueden ser cadenas vacías. El `id` de las rutas debe
     ser un entero positivo. Un `id` inválido o un cuerpo JSON mal formado
-    devuelven `400`; un cuerpo demasiado grande devuelve `413`.
+    devuelven `400`; un cuerpo demasiado grande devuelve `413`. La contraseña
+    del registro debe tener entre 8 y 72 caracteres (bcrypt solo usa los
+    primeros 72 bytes) y se guarda siempre como hash bcrypt.
+
+    ### Autenticación
+    `POST /login` verifica la contraseña con bcrypt y deja dos JWT en cookies
+    `httpOnly`: `accessToken` (15 minutos por defecto) y `refreshToken` (7 días,
+    solo se envía a `/newtoken`). Las rutas protegidas aceptan también
+    `Authorization: Bearer <accessToken>`. `POST /newtoken` renueva el token de
+    acceso y emite uno nuevo de refresco. Las
+    escrituras de servicios y productos, el listado de usuarios y los perfiles
+    ajenos requieren rol `admin`. La ruta temporal `POST /crearToken` (solo
+    desarrollo) devuelve los tokens en el body para pruebas manuales.
 
     ### CORS
     Los orígenes permitidos se definen en la variable de entorno `CORS_ORIGIN`
     (lista separada por comas). Si no se define, se permiten los orígenes
     locales de desarrollo en los puertos `3000`, `5173` y `4200`. Las
     peticiones sin cabecera `Origin` (curl, Postman, servidor a servidor) se
-    aceptan. Un origen no permitido recibe `403`.
+    aceptan. Un origen no permitido recibe `403`. CORS admite credenciales para
+    que el navegador envíe las cookies de sesión.
 
     ### Versionado semántico
     Esta API sigue [SemVer 2.0.0](https://semver.org/lang/es/). La versión
-    actual es `1.0.0`, la misma declarada en `package.json` y detallada en
+    actual es `2.0.0`, la misma declarada en `package.json` y detallada en
     `docs/VERSIONING.md`.
 
     ### Limitaciones conocidas
-    - No hay autenticación implementada (la variable `API_KEY` existe pero
-      todavía no se utiliza).
+    - `API_KEY` existe pero todavía no se utiliza.
+    - No hay token CSRF específico; en desarrollo se confía en `SameSite=Lax`.
   contact:
     name: Proyecto prueba_servidor
   license:
@@ -50,7 +63,7 @@ servers:
   - url: http://127.0.0.1:3001
     description: Servidor local de desarrollo accesible por loopback IPv4
 
-# La API todavía no valida credenciales; se declara explícitamente sin seguridad.
+# La API es pública por defecto; cada operación protegida declara su security.
 security: []
 
 tags:
@@ -59,7 +72,7 @@ tags:
   - name: Productos
     description: Operaciones CRUD sobre la tabla `productos`.
   - name: Usuarios
-    description: Registro y listado de usuarios de la tabla `users`.
+    description: Registro, login, sesión, perfil y listado de la tabla `users`.
 
 paths:
   /servicios:
@@ -100,6 +113,9 @@ paths:
         de validación rechaza la petición si `descripcion` no se envía. El
         nombre se recorta y no puede superar los 255 caracteres.
       operationId: crearServicio
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -124,8 +140,10 @@ paths:
                   descripcion: "Asesoría técnica especializada"
         '400':
           $ref: '#/components/responses/SolicitudInvalidaServicio'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
+          $ref: '#/components/responses/AccesoDenegado'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -169,6 +187,9 @@ paths:
         Reemplaza `nombre` y `descripcion` del servicio indicado. Ambos campos
         son obligatorios.
       operationId: actualizarServicio
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -193,8 +214,10 @@ paths:
                   descripcion: "Asesoría técnica y estratégica"
         '400':
           $ref: '#/components/responses/SolicitudInvalidaServicio'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
+          $ref: '#/components/responses/AccesoDenegado'
         '404':
           $ref: '#/components/responses/ServicioNoEncontrado'
         '500':
@@ -206,6 +229,9 @@ paths:
       summary: Elimina un servicio
       description: Elimina el servicio indicado y devuelve el registro eliminado.
       operationId: borrarServicio
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       responses:
         '200':
           description: Servicio eliminado correctamente.
@@ -222,8 +248,10 @@ paths:
                   descripcion: "Asesoría técnica especializada"
         '400':
           $ref: '#/components/responses/SolicitudInvalidaServicio'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
+          $ref: '#/components/responses/AccesoDenegado'
         '404':
           $ref: '#/components/responses/ServicioNoEncontrado'
         '500':
@@ -266,6 +294,9 @@ paths:
         El middleware de validación rechaza la petición si falta alguno. El
         nombre se recorta y no puede superar los 255 caracteres.
       operationId: crearProducto
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -290,8 +321,10 @@ paths:
                   descripcion: "Acceso al software durante un año"
         '400':
           $ref: '#/components/responses/SolicitudInvalidaProducto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
+          $ref: '#/components/responses/AccesoDenegado'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -335,6 +368,9 @@ paths:
         Reemplaza `nombre` y `descripcion` del producto indicado. Ambos campos
         son obligatorios.
       operationId: editarProducto
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -359,8 +395,10 @@ paths:
                   descripcion: "Acceso al software durante dos años"
         '400':
           $ref: '#/components/responses/SolicitudInvalidaProducto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
+          $ref: '#/components/responses/AccesoDenegado'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
@@ -372,6 +410,9 @@ paths:
       summary: Elimina un producto
       description: Elimina el producto indicado y devuelve el registro eliminado.
       operationId: borrarProducto
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       responses:
         '200':
           description: Producto eliminado correctamente.
@@ -388,53 +429,12 @@ paths:
                   descripcion: "Acceso al software durante un año"
         '400':
           $ref: '#/components/responses/SolicitudInvalidaProducto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
+          $ref: '#/components/responses/AccesoDenegado'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
-        '500':
-          $ref: '#/components/responses/ErrorServidor'
-
-  /new:
-    post:
-      tags:
-        - Usuarios
-      summary: Registra un usuario (alias)
-      description: |
-        Alias compatible de `POST /usuarios`. Mantiene las mismas reglas de
-        validación y respuestas.
-      operationId: crearUsuarioAlias
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UsuarioInput'
-            example:
-              name: "Aintzane"
-              email: "aintzane@ejemplo.com"
-              password: "123456"
-      responses:
-        '201':
-          description: Usuario registrado correctamente.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UsuarioItemResponse'
-              example:
-                ok: true
-                usuario:
-                  id: 1
-                  name: "Aintzane"
-                  email: "aintzane@ejemplo.com"
-                  role: "user"
-                  created_at: "2026-12-03T15:11:13.830Z"
-        '400':
-          $ref: '#/components/responses/SolicitudInvalidaUsuario'
-        '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
-        '409':
-          $ref: '#/components/responses/EmailDuplicado'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -447,6 +447,9 @@ paths:
         Devuelve todos los registros de la tabla `users`. La contraseña nunca
         forma parte de la respuesta.
       operationId: obtenerUsuarios
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       responses:
         '200':
           description: Lista de usuarios obtenida correctamente.
@@ -461,10 +464,12 @@ paths:
                   - id: 1
                     name: "Aintzane"
                     email: "aintzane@ejemplo.com"
-                    role: "user"
+                    role: "admin"
                     created_at: "2026-12-03T15:11:13.830Z"
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '403':
-          $ref: '#/components/responses/OrigenNoPermitido'
+          $ref: '#/components/responses/AccesoDenegado'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -474,8 +479,9 @@ paths:
       summary: Registra un usuario
       description: |
         Crea un usuario. `name`, `email` y `password` son obligatorios; el email
-        debe ser válido y único, y la contraseña debe tener entre 6 y 10
-        caracteres. El nombre y el email se recortan antes de guardarse.
+        debe ser válido y único, y la contraseña debe tener entre 8 y 72
+        caracteres. La contraseña se guarda como hash bcrypt. El nombre y el
+        email se recortan antes de guardarse.
       operationId: crearUsuario
       requestBody:
         required: true
@@ -486,7 +492,7 @@ paths:
             example:
               name: "Aintzane"
               email: "aintzane@ejemplo.com"
-              password: "123456"
+              password: "Password123"
       responses:
         '201':
           description: Usuario registrado correctamente.
@@ -500,7 +506,7 @@ paths:
                   id: 1
                   name: "Aintzane"
                   email: "aintzane@ejemplo.com"
-                  role: "user"
+                  role: "admin"
                   created_at: "2026-12-03T15:11:13.830Z"
         '400':
           $ref: '#/components/responses/SolicitudInvalidaUsuario'
@@ -511,7 +517,251 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
+  /login:
+    post:
+      tags:
+        - Usuarios
+      summary: Inicia sesión
+      description: |
+        Comprueba `email` y `password` contra la tabla `users` usando bcrypt. Si
+        coinciden, devuelve los datos públicos del usuario y deja dos cookies
+        `httpOnly`: `accessToken` (15 minutos por defecto) y `refreshToken`
+        (7 días, con `Path=/newtoken`). En caso contrario responde `401` con un
+        mensaje genérico para no revelar si el email existe.
+      operationId: loginUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+            example:
+              email: "aintzane@ejemplo.com"
+              password: "Password123"
+      responses:
+        '200':
+          description: Credenciales válidas. Se envían las cookies de sesión.
+          headers:
+            Set-Cookie:
+              description: Cookies `accessToken` y `refreshToken` firmadas.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                ok: true
+                msg: "Login correcto"
+                usuario:
+                  id: 1
+                  name: "Aintzane"
+                  email: "aintzane@ejemplo.com"
+                  role: "admin"
+                  created_at: "2026-12-03T15:11:13.830Z"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalidaLogin'
+        '401':
+          $ref: '#/components/responses/CredencialesInvalidas'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /crearToken:
+    post:
+      tags:
+        - Usuarios
+      summary: "TEMPORAL: obtiene los tokens en el body"
+      description: |
+        **Ruta temporal solo para desarrollo.** Valida las credenciales igual
+        que `/login` y devuelve `accessToken` y `refreshToken` en el cuerpo para
+        probar con Postman o curl. No crea cookies.
+
+        Se desactiva con `NODE_ENV=production` o si `CREAR_TOKEN_ENABLED` no es
+        `true`; en ese caso responde `404`. Elimínala cuando termines de probar.
+      operationId: crearToken
+      deprecated: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+            example:
+              email: "aintzane@ejemplo.com"
+              password: "Password123"
+      responses:
+        '200':
+          description: Tokens generados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrearTokenResponse'
+              example:
+                ok: true
+                msg: "Tokens generados (ruta temporal)"
+                accessToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                refreshToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                usuario:
+                  id: 1
+                  name: "Aintzane"
+                  email: "aintzane@ejemplo.com"
+                  role: "admin"
+                  created_at: "2026-12-03T15:11:13.830Z"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalidaLogin'
+        '401':
+          $ref: '#/components/responses/CredencialesInvalidas'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '404':
+          description: Ruta temporal deshabilitada (producción o flag apagado).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                ok: false
+                msg: "Ruta no disponible"
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /newtoken:
+    post:
+      tags:
+        - Usuarios
+      summary: Renueva el token de acceso
+      description: |
+        Lee el token de refresco de la cookie `refreshToken` o de
+        `body.refreshToken` (clientes sin cookies como Postman o móvil). Valida
+        su firma, tipo y caducidad, recarga el usuario en la base de datos para
+        aplicar cambios de rol y emite un nuevo par de tokens.
+
+        Si el refresh token llega en la cookie, los nuevos tokens solo se envían
+        como cookies `httpOnly`. Si llega en el body, también se devuelven en el
+        body. Responde `401` si falta, es inválido o ha caducado.
+      operationId: renovarToken
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  description: Alternativa a la cookie `refreshToken`.
+            example:
+              refreshToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+      responses:
+        '200':
+          description: |
+            Token renovado. Se envían nuevas cookies y, si el refresh token
+            llegó en el body, también los nuevos tokens en el JSON.
+          headers:
+            Set-Cookie:
+              description: Nuevas cookies `accessToken` y `refreshToken`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - msg
+                  - usuario
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  msg:
+                    type: string
+                    example: "Token renovado"
+                  accessToken:
+                    type: string
+                    description: Solo en el flujo con refresh token en el body.
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refreshToken:
+                    type: string
+                    description: Solo en el flujo con refresh token en el body.
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  usuario:
+                    $ref: '#/components/schemas/Usuario'
+              example:
+                ok: true
+                msg: "Token renovado"
+                usuario:
+                  id: 1
+                  name: "Aintzane"
+                  email: "aintzane@ejemplo.com"
+                  role: "admin"
+                  created_at: "2026-12-03T15:11:13.830Z"
+        '401':
+          $ref: '#/components/responses/RefreshTokenInvalido'
+        '403':
+          $ref: '#/components/responses/OrigenNoPermitido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /profile/{id}:
+    get:
+      tags:
+        - Usuarios
+      summary: Obtiene un usuario por ID
+      description: |
+        Devuelve los datos públicos del usuario indicado (sin contraseña). Solo
+        puede consultarlo el propio usuario o un administrador.
+      operationId: obtenerPerfil
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UsuarioId'
+      responses:
+        '200':
+          description: Usuario encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioItemResponse'
+              example:
+                ok: true
+                usuario:
+                  id: 1
+                  name: "Aintzane"
+                  email: "aintzane@ejemplo.com"
+                  role: "admin"
+                  created_at: "2026-12-03T15:11:13.830Z"
+        '400':
+          $ref: '#/components/responses/SolicitudInvalidaUsuarioId'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/UsuarioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: accessToken
+      description: |
+        JWT de acceso en la cookie `httpOnly` que crea `POST /login`. El token de
+        refresco viaja en una cookie aparte y solo se envía a `/newtoken`.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        El mismo JWT de acceso enviado como `Authorization: Bearer <token>`;
+        útil para Postman, curl y clientes móviles.
+
   parameters:
     ServicioId:
       name: id
@@ -532,6 +782,19 @@ components:
       required: true
       description: |
         Identificador numérico del producto. Debe ser un entero entre 1 y
+        2147483647; en caso contrario la API responde `400` sin consultar
+        PostgreSQL.
+      schema:
+        type: integer
+        format: int32
+        example: 1
+
+    UsuarioId:
+      name: id
+      in: path
+      required: true
+      description: |
+        Identificador numérico del usuario. Debe ser un entero entre 1 y
         2147483647; en caso contrario la API responde `400` sin consultar
         PostgreSQL.
       schema:
@@ -643,7 +906,8 @@ components:
           example: "aintzane@ejemplo.com"
         role:
           type: string
-          example: "user"
+          description: Rol del usuario. `admin` por defecto.
+          example: "admin"
         created_at:
           type: string
           format: date-time
@@ -671,10 +935,13 @@ components:
           example: "aintzane@ejemplo.com"
         password:
           type: string
-          minLength: 6
-          maxLength: 10
+          minLength: 8
+          maxLength: 72
           format: password
-          example: "123456"
+          description: |
+            Contraseña en texto plano. Se almacena como hash bcrypt; bcrypt solo
+            usa los primeros 72 bytes.
+          example: "Password123"
 
     UsuarioListResponse:
       type: object
@@ -703,6 +970,69 @@ components:
         ok:
           type: boolean
           example: true
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+
+    LoginInput:
+      type: object
+      description: Credenciales necesarias para iniciar sesión.
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: "aintzane@ejemplo.com"
+        password:
+          type: string
+          format: password
+          example: "Password123"
+
+    LoginResponse:
+      type: object
+      required:
+        - ok
+        - msg
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: "Login correcto"
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+
+    CrearTokenResponse:
+      type: object
+      description: |
+        Respuesta de la ruta temporal `POST /crearToken`. Los tokens también se
+        pueden obtener de las cookies que crea `POST /login`.
+      required:
+        - ok
+        - msg
+        - accessToken
+        - refreshToken
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: "Tokens generados (ruta temporal)"
+        accessToken:
+          type: string
+          description: JWT de acceso para `Authorization: Bearer <token>`.
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refreshToken:
+          type: string
+          description: JWT de refresco para `POST /newtoken`.
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
         usuario:
           $ref: '#/components/schemas/Usuario'
 
@@ -804,6 +1134,12 @@ components:
         msg:
           type: string
           example: "Error de servidor"
+        DATE:
+          type: string
+          description: |
+            Marca temporal en milisegundos (`Date.now().toString()`). Solo se
+            incluye en las respuestas `500`.
+          example: "1765180000000"
 
     ValidationErrorResponse:
       type: object
@@ -897,7 +1233,7 @@ components:
       description: |
         La petición de registro no es válida: falta `name`, `email` o
         `password`, el email no tiene formato válido o la contraseña no tiene
-        entre 6 y 10 caracteres. Un cuerpo JSON mal formado también devuelve
+        entre 8 y 72 caracteres. Un cuerpo JSON mal formado también devuelve
         `400`, pero con el formato `{ ok, msg }` del manejador global.
       content:
         application/json:
@@ -914,6 +1250,94 @@ components:
                 path: "email"
                 location: "body"
 
+    SolicitudInvalidaLogin:
+      description: |
+        La petición de login no es válida: falta `email` o `password`, el email
+        no tiene formato válido o alguno no es texto. Un cuerpo JSON mal
+        formado también devuelve `400`, pero con el formato `{ ok, msg }` del
+        manejador global.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ValidationErrorResponse'
+              - $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            errores:
+              email:
+                value: "no-es-un-email"
+                msg: "El email no es válido"
+                path: "email"
+                location: "body"
+
+    SolicitudInvalidaUsuarioId:
+      description: |
+        El `id` del perfil no es válido: debe ser un entero entre 1 y
+        2147483647. Un cuerpo JSON mal formado también devuelve `400`, pero
+        con el formato `{ ok, msg }` del manejador global.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ValidationErrorResponse'
+              - $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            errores:
+              id:
+                type: "field"
+                value: "abc"
+                msg: "El id debe ser un número entero positivo"
+                path: "id"
+                location: "params"
+
+    CredencialesInvalidas:
+      description: El email o la contraseña no coinciden con ningún usuario.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Usuario o contraseña incorrectos"
+
+    NoAutenticado:
+      description: |
+        Falta el token de acceso, ha caducado, es inválido o el usuario del
+        token ya no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Token de acceso no proporcionado"
+
+    AccesoDenegado:
+      description: |
+        El origen no está permitido por CORS o el usuario autenticado no tiene
+        el rol necesario (por ejemplo, `admin`) para esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "No tienes permisos para realizar esta acción"
+
+    RefreshTokenInvalido:
+      description: |
+        La cookie `refreshToken` falta, ha caducado, es inválida o su usuario ya
+        no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Token de refresco no proporcionado"
+
     EmailDuplicado:
       description: Ya existe un usuario con el email indicado.
       content:
@@ -923,6 +1347,16 @@ components:
           example:
             ok: false
             msg: "El email ya está registrado"
+
+    UsuarioNoEncontrado:
+      description: No existe un usuario con el `id` indicado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            ok: false
+            msg: "Usuario no encontrado"
 
     ServicioNoEncontrado:
       description: No existe un servicio con el `id` indicado.
@@ -964,3 +1398,4 @@ components:
           example:
             ok: false
             msg: "Error de servidor"
+            DATE: "1765180000000"

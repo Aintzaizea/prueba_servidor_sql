@@ -33,7 +33,8 @@ export const obtenerServicios = async (req, resp) => { //funciona correctamente
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -71,7 +72,8 @@ export const obtenerServiciosPorId = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -105,7 +107,8 @@ export const crearServicio = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -146,8 +149,9 @@ export const actualizarServicio = async (req, resp) => {
     } catch (error) {
         console.log(error);
         resp.status(500).json({
-            ok: false,   
-            msg: "Error de servidor"
+            ok: false,
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -185,7 +189,8 @@ export const borrarServicio = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };

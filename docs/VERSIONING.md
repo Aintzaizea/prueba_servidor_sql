@@ -7,8 +7,8 @@ para la aplicación y para la API documentada en `docs/openapi.yaml`.
 
 | Elemento | Valor |
 | --- | --- |
-| Versión de la aplicación (`package.json`) | **1.0.0** |
-| Versión de la API (`info.version` en OpenAPI) | **1.0.0** |
+| Versión de la aplicación (`package.json`) | **2.0.0** |
+| Versión de la API (`info.version` en OpenAPI) | **2.0.0** |
 | Etiqueta de Git | No existe todavía (`git tag` está vacío) |
 | Esquema de versión | `MAJOR.MINOR.PATCH` |
 
@@ -80,21 +80,19 @@ permite actualizaciones compatibles según SemVer:
 
 | Dependencia | Rango declarado | Significado |
 | --- | --- | --- |
+| `bcryptjs` | `^3.0.3` | `>=3.0.3 <4.0.0` |
+| `cookie-parser` | `^1.4.7` | `>=1.4.7 <2.0.0` |
 | `cors` | `^2.8.6` | `>=2.8.6 <3.0.0` |
 | `dotenv` | `^18.0.10` | `>=18.0.10 <19.0.0` |
 | `express` | `^5.3.0` | `>=5.3.0 <6.0.0` |
+| `express-validator` | `^7.3.2` | `>=7.3.2 <8.0.0` |
 | `helmet` | `^8.3.0` | `>=8.3.0 <9.0.0` |
+| `jsonwebtoken` | `^9.0.3` | `>=9.0.3 <10.0.0` |
 | `pg` | `^8.23.1` | `>=8.23.1 <9.0.0` |
 
-El proyecto usa módulos ES (`"type": "module"`). Express 5 requiere Node.js 18
-o superior; `package.json` todavía no declara el campo `engines`, por lo que se
-recomienda añadirlo en una versión futura:
-
-```json
-"engines": {
-  "node": ">=18"
-}
-```
+El proyecto usa módulos ES (`"type": "module"`). `package.json` declara el
+rango de Node.js `>=22.0.0 <27.0.0` en el campo `engines`; Express 5 requiere
+Node.js 18 o superior.
 
 ## Checklist de publicación
 
@@ -110,6 +108,27 @@ Al preparar una nueva versión:
 8. Publicar el tag: `git push origin v1.1.0`.
 
 ## Historial de cambios
+
+### [2.0.0] - 2026-12-07
+
+Autenticación y autorización con JWT en cookies.
+
+- Contraseñas hasheadas con **bcryptjs** y verificación con `bcrypt.compare`
+  en el login; regla de 8 a 72 caracteres.
+- `POST /login` emite `accessToken` y `refreshToken` en cookies `httpOnly`.
+  El token de acceso también se acepta como `Authorization: Bearer`.
+- Nueva ruta `POST /newtoken` (renueva el acceso y emite otro refresco).
+- Ruta temporal `POST /crearToken` (solo desarrollo, desactivada en producción)
+  que devuelve los JWT en el body para probar con Postman o curl.
+- Middlewares `verificarToken`, `verificarRol` y `verificarPropietarioOAdmin`;
+  el usuario se recarga de la base de datos en cada petición.
+- Las escrituras de servicios y productos, `GET /usuarios` y los perfiles
+  ajenos requieren rol `admin`; las lecturas siguen siendo públicas.
+- CORS con `credentials: true` y nuevas variables `JWT_*` y `COOKIE_SAMESITE`.
+- Script idempotente `npm run db:hash-passwords` para migrar contraseñas en
+  texto plano a bcrypt.
+- **Cambio incompatible (MAJOR):** las peticiones de escritura de servicios y
+  productos ahora requieren sesión de administrador.
 
 ### [1.0.0] - 2026-12-01
 

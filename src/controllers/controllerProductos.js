@@ -33,7 +33,8 @@ export const obtenerProductos = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -71,7 +72,8 @@ export const obtenerProductosPorId = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -105,7 +107,8 @@ export const crearProducto = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -147,7 +150,8 @@ export const editarProducto = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };
@@ -185,7 +189,8 @@ export const borrarProducto = async (req, resp) => {
         console.log(error);
         resp.status(500).json({
             ok: false,
-            msg: "Error de servidor"
+            msg: "Error de servidor",
+            DATE: Date.now().toString()
         });
     }
 };

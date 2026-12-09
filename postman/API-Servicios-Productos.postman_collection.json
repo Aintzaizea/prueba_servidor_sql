@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7f3c1e2-5b4d-4e8f-9c1a-2d6b8e0f4a71",
     "name": "API Servicios, Productos y Usuarios",
-    "description": "Coleccion de Postman para la API REST de `prueba_servidor_con_sql`.\n\n**Stack:** Express 5 + PostgreSQL (`pg`).\n\n### Convenciones de respuesta\n- Exito: `{ \"ok\": true, ... }`.\n- Error de negocio/servidor: `{ \"ok\": false, \"msg\": \"...\" }`.\n- Error de validacion: `{ \"ok\": false, \"errores\": { campo: { msg, path, location } } }`.\n\n### Variables de coleccion\n- `baseUrl`: URL base del servidor (por defecto `http://localhost:3001`).\n- `servicioId`: ID usado en las peticiones de servicios. Se actualiza automaticamente al crear un servicio.\n- `productoId`: ID usado en las peticiones de productos. Se actualiza automaticamente al crear un producto.\n\n### Orden recomendado de ejecucion\n1. Arrancar el servidor (`npm start` o `npm run dev`).\n2. Ejecutar la carpeta **Servicios** o **Productos** en orden (Collection Runner).\n3. El `POST` guarda el ID creado y los siguientes `GET /:id`, `PUT /:id` y `DELETE /:id` lo reutilizan.\n\n> Nota: en servicios y productos, un `id` no numerico o fuera de rango devuelve `400` con `errores.id`.",
+    "description": "Coleccion de Postman para la API REST de `prueba_servidor_con_sql`.\n\n**Stack:** Express 5 + PostgreSQL (`pg`).\n\n### Convenciones de respuesta\n- Exito: `{ \"ok\": true, ... }`.\n- Error de negocio: `{ \"ok\": false, \"msg\": \"...\" }`.\n- Error 500: `{ \"ok\": false, \"msg\": \"...\", \"DATE\": \"<Date.now().toString()>\" }`.\n- Error de validacion: `{ \"ok\": false, \"errores\": { campo: { msg, path, location } } }`.\n\n### Variables de coleccion\n- `baseUrl`: URL base del servidor (por defecto `http://localhost:3001`).\n- `servicioId`: ID usado en las peticiones de servicios. Se actualiza automaticamente al crear un servicio.\n- `productoId`: ID usado en las peticiones de productos. Se actualiza automaticamente al crear un producto.\n\n### Orden recomendado de ejecucion\n1. Arrancar el servidor (`npm start` o `npm run dev`).\n2. Ejecutar la carpeta **Servicios** o **Productos** en orden (Collection Runner).\n3. El `POST` guarda el ID creado y los siguientes `GET /:id`, `PUT /:id` y `DELETE /:id` lo reutilizan.\n\n> Nota: en servicios y productos, un `id` no numerico o fuera de rango devuelve `400` con `errores.id`.\n\n### Autenticacion y cookies\n`POST /login` verifica la contrasena con bcrypt y guarda las cookies `accessToken` y `refreshToken` en la cookie jar de Postman. Ejecuta **Login usuario** antes de las rutas protegidas: escrituras de servicios/productos, `GET /usuarios` y perfiles ajenos. `POST /newtoken` renueva la sesion.\n\nLa contrasena de ejemplo es `Password123` (8-72 caracteres).\n\n### Usuarios de prueba\nEjecuta **Registrar usuario** y despues **Login usuario**: el registro guarda `usuarioEmail` y `usuarioId` en las variables de coleccion y el login usa esa cuenta con la contrasena `Password123`. Los usuarios nuevos se crean con rol `admin` por defecto, asi que las rutas de administrador funcionan directamente.\n\n### Flujo rapido con tokens en Postman\n1. Ejecuta **Usuarios → Registrar usuario** (guarda `usuarioEmail` y `usuarioId`).\n2. Ejecuta **Usuarios → Crear token (temporal)**: guarda `accessToken` y `refreshToken` en las variables de coleccion.\n3. Las rutas protegidas ya envian `Authorization: Bearer {{accessToken}}`.\n4. **Renovar token (newtoken)** envia `{{refreshToken}}` en el body y actualiza ambas variables.\n5. El usuario registrado ya es `admin`, asi que las rutas de administrador funcionan sin pasos extra.\n\n> `Crear token (temporal)` y `newtoken` con body son utiles para Postman. En el navegador sigue usando `POST /login` con cookies `httpOnly`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -112,6 +112,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "body": {
@@ -132,7 +136,7 @@
                 "servicios"
               ]
             },
-            "description": "Crea un servicio. `nombre` y `descripcion` son obligatorios y no pueden ser cadenas vacias.\n\nRespuestas: `201` con `{ ok, servicio }` (y guarda el `id` en `servicioId`); `400` si falta un campo; `500` ante error."
+            "description": "Crea un servicio. `nombre` y `descripcion` son obligatorios y no pueden ser cadenas vacias.\n\nRespuestas: `201` con `{ ok, servicio }` (y guarda el `id` en `servicioId`); `400` si falta un campo; `500` ante error.\n\nRequiere sesion con rol `admin`: ejecuta antes **Login usuario** en la carpeta Usuarios."
           },
           "response": []
         },
@@ -164,6 +168,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "body": {
@@ -185,7 +193,7 @@
                 "{{servicioId}}"
               ]
             },
-            "description": "Reemplaza `nombre` y `descripcion` del servicio `{{servicioId}}`. Ambos campos son obligatorios.\n\nRespuestas: `200` con `{ ok, servicio }`; `400` si falta un campo; `404` si no existe; `500` ante error."
+            "description": "Reemplaza `nombre` y `descripcion` del servicio `{{servicioId}}`. Ambos campos son obligatorios.\n\nRespuestas: `200` con `{ ok, servicio }`; `400` si falta un campo; `404` si no existe; `500` ante error.\n\nRequiere sesion con rol `admin`: ejecuta antes **Login usuario** en la carpeta Usuarios."
           },
           "response": []
         },
@@ -213,7 +221,12 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/servicios/{{servicioId}}",
               "host": [
@@ -224,7 +237,7 @@
                 "{{servicioId}}"
               ]
             },
-            "description": "Elimina el servicio `{{servicioId}}` y devuelve el registro eliminado.\n\nRespuestas: `200` con `{ ok, msg, servicio }`; `404` si no existe; `500` ante error."
+            "description": "Elimina el servicio `{{servicioId}}` y devuelve el registro eliminado.\n\nRespuestas: `200` con `{ ok, msg, servicio }`; `404` si no existe; `500` ante error.\n\nRequiere sesion con rol `admin`: ejecuta antes **Login usuario** en la carpeta Usuarios."
           },
           "response": []
         }
@@ -336,6 +349,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "body": {
@@ -356,7 +373,7 @@
                 "productos"
               ]
             },
-            "description": "Crea un producto. `nombre` y `descripcion` son obligatorios y no pueden ser cadenas vacias.\n\nRespuestas: `201` con `{ ok, producto }` (y guarda el `id` en `productoId`); `400` si falta un campo; `500` ante error."
+            "description": "Crea un producto. `nombre` y `descripcion` son obligatorios y no pueden ser cadenas vacias.\n\nRespuestas: `201` con `{ ok, producto }` (y guarda el `id` en `productoId`); `400` si falta un campo; `500` ante error.\n\nRequiere sesion con rol `admin`: ejecuta antes **Login usuario** en la carpeta Usuarios."
           },
           "response": []
         },
@@ -388,6 +405,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "body": {
@@ -409,7 +430,7 @@
                 "{{productoId}}"
               ]
             },
-            "description": "Reemplaza `nombre` y `descripcion` del producto `{{productoId}}`. Ambos campos son obligatorios.\n\nRespuestas: `200` con `{ ok, producto }`; `400` si falta un campo; `404` si no existe; `500` ante error."
+            "description": "Reemplaza `nombre` y `descripcion` del producto `{{productoId}}`. Ambos campos son obligatorios.\n\nRespuestas: `200` con `{ ok, producto }`; `400` si falta un campo; `404` si no existe; `500` ante error.\n\nRequiere sesion con rol `admin`: ejecuta antes **Login usuario** en la carpeta Usuarios."
           },
           "response": []
         },
@@ -437,7 +458,12 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/productos/{{productoId}}",
               "host": [
@@ -448,7 +474,7 @@
                 "{{productoId}}"
               ]
             },
-            "description": "Elimina el producto `{{productoId}}` y devuelve el registro eliminado.\n\nRespuestas: `200` con `{ ok, msg, producto }`; `404` si no existe; `500` ante error."
+            "description": "Elimina el producto `{{productoId}}` y devuelve el registro eliminado.\n\nRespuestas: `200` con `{ ok, msg, producto }`; `404` si no existe; `500` ante error.\n\nRequiere sesion con rol `admin`: ejecuta antes **Login usuario** en la carpeta Usuarios."
           },
           "response": []
         }
@@ -456,7 +482,7 @@
     },
     {
       "name": "Usuarios",
-      "description": "Registro y listado de usuarios de la tabla `users`. Las respuestas nunca incluyen la contrasena.",
+      "description": "Registro, inicio de sesion, listado y perfil de usuarios de la tabla `users`. Las respuestas nunca incluyen la contrasena.",
       "item": [
         {
           "name": "Listar usuarios",
@@ -481,7 +507,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/usuarios",
               "host": [
@@ -491,7 +522,7 @@
                 "usuarios"
               ]
             },
-            "description": "Devuelve todos los usuarios registrados (sin la columna `password`).\n\nRespuestas: `200` con `{ ok, msg, usuario[] }`; `500` ante error del servidor."
+            "description": "Devuelve todos los usuarios registrados (sin la columna `password`). Requiere sesion con rol `admin`: ejecuta antes **Login usuario**.\n\nRespuestas: `200` con `{ ok, msg, usuario[] }`; `401` sin token; `403` si el rol no es `admin`; `500` ante error."
           },
           "response": []
         },
@@ -509,7 +540,10 @@
                   "",
                   "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
                   "pm.test(\"usuario tiene id\", () => pm.expect(json.usuario).to.have.property(\"id\"));",
-                  "pm.test(\"no expone la contrasena\", () => pm.expect(json.usuario).to.not.have.property(\"password\"));"
+                  "pm.test(\"no expone la contrasena\", () => pm.expect(json.usuario).to.not.have.property(\"password\"));",
+                  "",
+                  "pm.collectionVariables.set(\"usuarioEmail\", json.usuario.email);",
+                  "pm.collectionVariables.set(\"usuarioId\", json.usuario.id);"
                 ]
               }
             }
@@ -524,7 +558,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Usuario de prueba\",\n  \"email\": \"usuario{{$timestamp}}@ejemplo.com\",\n  \"password\": \"123456\"\n}",
+              "raw": "{\n  \"name\": \"Usuario de prueba\",\n  \"email\": \"usuario{{$timestamp}}@ejemplo.com\",\n  \"password\": \"Password123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -540,7 +574,207 @@
                 "usuarios"
               ]
             },
-            "description": "Registra un usuario. El email se genera con `{{$timestamp}}` para evitar duplicados.\n\nRespuestas: `201` con `{ ok, usuario }`; `400` si la validacion falla; `409` si el email ya existe; `500` ante error."
+            "description": "Registra un usuario y hashea su contraseña con bcrypt. El email se genera con `{{$timestamp}}` para evitar duplicados. La contraseña debe tener entre 8 y 72 caracteres.\n\nRespuestas: `201` con `{ ok, usuario }`; `400` si la validacion falla; `409` si el email ya existe; `500` ante error."
+          },
+          "response": []
+        },
+        {
+          "name": "Login usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"mensaje de login\", () => pm.expect(json.msg).to.eql(\"Login correcto\"));",
+                  "pm.test(\"usuario tiene id\", () => pm.expect(json.usuario).to.have.property(\"id\"));",
+                  "pm.test(\"no expone la contrasena\", () => pm.expect(json.usuario).to.not.have.property(\"password\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{usuarioEmail}}\",\n  \"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Inicia sesion con el usuario creado por **Registrar usuario** (o con las variables `usuarioEmail` y la contrasena `Password123`). Si las credenciales son correctas, la respuesta deja las cookies `accessToken` y `refreshToken` en la cookie jar de Postman.\n\nEjecuta esta peticion antes de las rutas protegidas. Respuestas: `200` con `{ ok, msg, usuario }`; `400` si la validacion falla; `401` si las credenciales no coinciden; `500` ante error."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear token (temporal)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"devuelve accessToken\", () => {",
+                  "  pm.expect(json.accessToken).to.be.a(\"string\");",
+                  "  pm.expect(json.accessToken.length).to.be.greaterThan(0);",
+                  "});",
+                  "pm.test(\"devuelve refreshToken\", () => {",
+                  "  pm.expect(json.refreshToken).to.be.a(\"string\");",
+                  "  pm.expect(json.refreshToken.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"accessToken\", json.accessToken);",
+                  "pm.collectionVariables.set(\"refreshToken\", json.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{usuarioEmail}}\",\n  \"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crearToken",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crearToken"
+              ]
+            },
+            "description": "**Ruta temporal solo para desarrollo.** Valida email y contrasena y devuelve `accessToken` y `refreshToken` en el body. El script de test guarda ambos en las variables de coleccion.\n\nSi responde `404`, activa `CREAR_TOKEN_ENABLED=true` en `.env` y reinicia el servidor. Respuestas: `200` con los tokens; `400` si la validacion falla; `401` si las credenciales no coinciden; `404` si la ruta esta deshabilitada."
+          },
+          "response": []
+        },
+        {
+          "name": "Renovar token (newtoken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"mensaje correcto\", () => pm.expect(json.msg).to.eql(\"Token renovado\"));",
+                  "",
+                  "if (json.accessToken) pm.collectionVariables.set(\"accessToken\", json.accessToken);",
+                  "if (json.refreshToken) pm.collectionVariables.set(\"refreshToken\", json.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/newtoken",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "newtoken"
+              ]
+            },
+            "description": "Renueva el token de acceso usando el refresh token del body (`{{refreshToken}}`) o la cookie `refreshToken`. Si se envia en el body, la respuesta incluye los nuevos `accessToken` y `refreshToken`, y el test actualiza las variables. Respuestas: `200`; `401` si falta, es invalido o ha caducado; `500` ante error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"ok es true\", () => pm.expect(json.ok).to.eql(true));",
+                  "pm.test(\"usuario tiene id\", () => pm.expect(json.usuario).to.have.property(\"id\"));",
+                  "pm.test(\"no expone la contrasena\", () => pm.expect(json.usuario).to.not.have.property(\"password\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/profile/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "Devuelve un usuario por su ID (sin la columna `password`). Requiere sesion: solo el propio usuario o un `admin`. Ejecuta antes **Login usuario**.\n\nRespuestas: `200` con `{ ok, usuario }`; `400` si el id no es un entero positivo; `401` sin token; `403` si no es propietario ni admin; `404` si no existe; `500` ante error."
           },
           "response": []
         }
@@ -561,6 +795,26 @@
     {
       "key": "productoId",
       "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "usuarioEmail",
+      "value": "aintzane@ejemplo.com",
+      "type": "string"
+    },
+    {
+      "key": "usuarioId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
       "type": "string"
     }
   ]

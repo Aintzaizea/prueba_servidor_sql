@@ -23,9 +23,13 @@ create table if not exists public.users (
     name varchar(255) not null,
     email varchar(255) not null unique,
     password varchar(255) not null,
-    role varchar(50) not null default 'user',
+    role varchar(50) not null default 'admin',
     created_at timestamptz not null default now()
 );
+
+-- Aplica el rol por defecto a bases de datos creadas antes de este cambio
+-- (la sentencia es idempotente).
+alter table public.users alter column role set default 'admin';
 
 -- Cierra el acceso público de la Data API de Supabase (anon/authenticated).
 -- La API Express se conecta como `postgres` (propietario de las tablas), por lo

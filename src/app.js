@@ -3,30 +3,35 @@
  *
  * Orden de middleware:
  * 1. `express.urlencoded` y `express.json` para parsear los cuerpos.
- * 2. Rutas de documentación (`/docs`, `/swagger-ui.html`, `/openapi.yaml`) y
+ * 2. `cookie-parser` para leer las cookies de sesión (`accessToken` y
+ *    `refreshToken`).
+ * 3. Rutas de documentación (`/docs`, `/swagger-ui.html`, `/openapi.yaml`) y
  *    redirección de la raíz `/` a `/docs`, registradas antes de `helmet` para
  *    no bloquear con la política CSP los recursos CDN que carga Swagger UI.
- * 3. `helmet` para las cabeceras de seguridad de la API.
- * 4. `corsMiddleware` para la política CORS.
- * 5. Routers de servicios y productos montados en la raíz.
- * 6. Manejador de errores: `403` para orígenes rechazados por CORS, `400`
+ * 4. `helmet` para las cabeceras de seguridad de la API.
+ * 5. `corsMiddleware` para la política CORS.
+ * 6. Routers de servicios, productos y usuarios montados en la raíz.
+ * 7. Manejador de errores: `403` para orígenes rechazados por CORS, `400`
  *    para JSON mal formado, `413` para cuerpos demasiado grandes y `500`
  *    para el resto de errores.
  *
  * @module app
  * @requires express
  * @requires helmet
+ * @requires cookie-parser
  * @requires node:path
  * @requires node:url
  * @requires ./config/corsConfig
  * @requires ./routes/routeServicios
  * @requires ./routes/routeProductos
+ * @requires ./routes/routeUsuarios
  * @requires dotenv/config.js
  */
 
 import "dotenv/config.js"
 import express from "express"
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import corsMiddleware from "./config/corsConfig.js";
@@ -52,6 +57,7 @@ const docsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(cookieParser());
 
 /**
  * Rutas de documentación. Se registran antes de `helmet` para que la política
@@ -117,7 +123,8 @@ app.use((error, req, resp, next) => {
     console.error(error);
     resp.status(500).json({
         ok: false,
-        msg: "Error de servidor"
+        msg: "Error de servidor",
+        DATE: Date.now().toString()
     });
 });
 

@@ -6,14 +6,17 @@
  * | --- | --- | --- |
  * | `GET` | `/servicios` | `obtenerServicios` |
  * | `GET` | `/servicios/:id` | `validarIdServicio` → `obtenerServiciosPorId` |
- * | `POST` | `/servicios` | `validarServicio` → `crearServicio` |
- * | `PUT` | `/servicios/:id` | `validarActualizacionServicio` → `actualizarServicio` |
- * | `DELETE` | `/servicios/:id` | `validarIdServicio` → `borrarServicio` |
+ * | `POST` | `/servicios` | `verificarToken` → `verificarRol("admin")` → `validarServicio` → `crearServicio` |
+ * | `PUT` | `/servicios/:id` | `verificarToken` → `verificarRol("admin")` → `validarActualizacionServicio` → `actualizarServicio` |
+ * | `DELETE` | `/servicios/:id` | `verificarToken` → `verificarRol("admin")` → `validarIdServicio` → `borrarServicio` |
+ *
+ * Las lecturas son públicas; las escrituras requieren sesión de administrador.
  *
  * @module routes/routeServicios
  * @requires express
  * @requires ../controllers/controllerServicios
  * @requires ../middlewares/servicioValidators
+ * @requires ../middlewares/authMiddleware
  */
 
 import express from "express";
@@ -29,6 +32,7 @@ import {
     validarIdServicio,
     validarServicio
 } from "../middlewares/servicioValidators.js";
+import { verificarRol, verificarToken } from "../middlewares/authMiddleware.js";
 
 /**
  * Router con las rutas CRUD de servicios.
@@ -46,18 +50,24 @@ routeServicios.get(
 
 routeServicios.post(
     "/servicios",
+    verificarToken,
+    verificarRol("admin"),
     validarServicio,
     crearServicio
 );
 
 routeServicios.put(
     "/servicios/:id",
+    verificarToken,
+    verificarRol("admin"),
     validarActualizacionServicio,
     actualizarServicio
 );
 
 routeServicios.delete(
     "/servicios/:id",
+    verificarToken,
+    verificarRol("admin"),
     validarIdServicio,
     borrarServicio
 );

@@ -84,12 +84,17 @@ export const productosQueries = {
 /**
  * Consultas del recurso usuarios.
  *
- * Nunca se devuelve la columna `password` al cliente: los `SELECT` y
- * `RETURNING` enumeran solo los campos públicos.
+ * Las consultas que devuelven la columna `password` son de uso interno
+ * (login y migración de contraseñas). Los `SELECT` y `RETURNING` públicos
+ * enumeran solo los campos seguros.
  *
  * @typedef {Object} UsuariosQueries
- * @property {string} createUser - `INSERT` de `name`, `email` y `password`.
- * @property {string} traerUsuarios - `SELECT` de todos los usuarios.
+ * @property {string} createUser - `INSERT` de `name`, `email` y `password` (hash).
+ * @property {string} getUserByEmail - `SELECT` por `email`, incluido el hash.
+ * @property {string} getUserById - `SELECT` público de un usuario por `id`.
+ * @property {string} traerUsuarios - `SELECT` público de todos los usuarios.
+ * @property {string} traerUsuariosConPassword - `SELECT` interno con el hash.
+ * @property {string} updatePassword - `UPDATE` del hash de un usuario.
  */
 
 /**
@@ -101,7 +106,24 @@ export const usuariosQueries = {
                  VALUES ($1, $2, $3)
                  RETURNING id, name, email, role, created_at`,
 
+    getUserByEmail: `SELECT id, name, email, password, role, created_at
+                     FROM users
+                     WHERE email = $1`,
+
+    getUserById: `SELECT id, name, email, role, created_at
+                  FROM users
+                  WHERE id = $1`,
+
     traerUsuarios: `SELECT id, name, email, role, created_at
                     FROM users
-                    ORDER BY id`
+                    ORDER BY id`,
+
+    traerUsuariosConPassword: `SELECT id, password
+                               FROM users
+                               ORDER BY id`,
+
+    updatePassword: `UPDATE users
+                     SET password = $1
+                     WHERE id = $2
+                     RETURNING id, name, email, role, created_at`
 };

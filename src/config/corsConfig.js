@@ -42,6 +42,7 @@ const origenesPermitidos = (process.env.CORS_ORIGIN || origenesPorDefecto.join("
  * @property {Function} origin - Valida el origen de la petición.
  * @property {string[]} methods - Métodos HTTP permitidos.
  * @property {string[]} allowedHeaders - Cabeceras permitidas.
+ * @property {boolean} credentials - Permite enviar cookies de sesión.
  * @property {number} maxAge - Caché del preflight en segundos (24 horas).
  */
 export const corsOptions = {
@@ -56,6 +57,8 @@ export const corsOptions = {
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "x-api-key"],
+    // Necesario para que el navegador envíe y reciba las cookies de sesión
+    credentials: true,
     // Cachea la respuesta del preflight durante 24 horas
     maxAge: 86400,
 };

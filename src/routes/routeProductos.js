@@ -6,14 +6,17 @@
  * | --- | --- | --- |
  * | `GET` | `/productos` | `obtenerProductos` |
  * | `GET` | `/productos/:id` | `validarIdProducto` → `obtenerProductosPorId` |
- * | `POST` | `/productos` | `validarProducto` → `crearProducto` |
- * | `PUT` | `/productos/:id` | `validarActualizacionProducto` → `editarProducto` |
- * | `DELETE` | `/productos/:id` | `validarIdProducto` → `borrarProducto` |
+ * | `POST` | `/productos` | `verificarToken` → `verificarRol("admin")` → `validarProducto` → `crearProducto` |
+ * | `PUT` | `/productos/:id` | `verificarToken` → `verificarRol("admin")` → `validarActualizacionProducto` → `editarProducto` |
+ * | `DELETE` | `/productos/:id` | `verificarToken` → `verificarRol("admin")` → `validarIdProducto` → `borrarProducto` |
+ *
+ * Las lecturas son públicas; las escrituras requieren sesión de administrador.
  *
  * @module routes/routeProductos
  * @requires express
  * @requires ../controllers/controllerProductos
  * @requires ../middlewares/productoValidators
+ * @requires ../middlewares/authMiddleware
  */
 
 import express from "express";
@@ -29,6 +32,7 @@ import {
     validarIdProducto,
     validarProducto
 } from "../middlewares/productoValidators.js";
+import { verificarRol, verificarToken } from "../middlewares/authMiddleware.js";
 
 /**
  * Router con las rutas CRUD de productos.
@@ -46,18 +50,24 @@ routeProductos.get(
 
 routeProductos.post(
     "/productos",
+    verificarToken,
+    verificarRol("admin"),
     validarProducto,
     crearProducto
 );
 
 routeProductos.put(
     "/productos/:id",
+    verificarToken,
+    verificarRol("admin"),
     validarActualizacionProducto,
     editarProducto
 );
 
 routeProductos.delete(
     "/productos/:id",
+    verificarToken,
+    verificarRol("admin"),
     validarIdProducto,
     borrarProducto
 );

@@ -27,10 +27,12 @@ en [`jsdoc.json`](../jsdoc.json).
 
 | Módulo | Archivo | Qué documenta |
 | --- | --- | --- |
-| `app` | [`src/app.js`](../src/app.js) | Arranque de Express, orden de middleware, rutas de documentación y manejador de errores. |
+| `app` | [`src/app.js`](../src/app.js) | Arranque de Express, orden de middleware (`cookie-parser` incluido), rutas de documentación y manejador de errores. |
 | `config/pgConnect` | [`src/config/pgConnect.js`](../src/config/pgConnect.js) | Pool de PostgreSQL y función de comprobación de conexión. |
-| `config/corsConfig` | [`src/config/corsConfig.js`](../src/config/corsConfig.js) | Lista blanca de orígenes, opciones de CORS y middleware. |
-| `basesdedatos/consultas` | [`src/basesdedatos/consultas.js`](../src/basesdedatos/consultas.js) | Tipos y mapas de consultas SQL de servicios y productos. |
+| `config/corsConfig` | [`src/config/corsConfig.js`](../src/config/corsConfig.js) | Lista blanca de orígenes, opciones de CORS (con `credentials`) y middleware. |
+| `config/jwtConfig` | [`src/config/jwtConfig.js`](../src/config/jwtConfig.js) | Secretos y caducidades de los JWT, y opciones de las cookies de sesión. |
+| `utils/password` | [`src/utils/password.js`](../src/utils/password.js) | `hashPassword`, `verifyPassword` y detección de hashes bcrypt. |
+| `basesdedatos/consultas` | [`src/basesdedatos/consultas.js`](../src/basesdedatos/consultas.js) | Tipos y mapas de consultas SQL de servicios, productos y usuarios. |
 | `models/servicioModels` | [`src/models/servicioModels.js`](../src/models/servicioModels.js) | Tipo `Servicio` y los cinco métodos de persistencia. |
 | `models/productoModels` | [`src/models/productoModels.js`](../src/models/productoModels.js) | Tipo `Producto` y los cinco métodos de persistencia. |
 | `controllers/controllerServicios` | [`src/controllers/controllerServicios.js`](../src/controllers/controllerServicios.js) | Los cinco handlers HTTP de servicios, sus parámetros y respuestas. |
@@ -38,11 +40,13 @@ en [`jsdoc.json`](../jsdoc.json).
 | `middlewares/validateInputs` | [`src/middlewares/validateInputs.js`](../src/middlewares/validateInputs.js) | Middleware que responde `400` con el resultado de `errores.mapped()`. |
 | `middlewares/servicioValidators` | [`src/middlewares/servicioValidators.js`](../src/middlewares/servicioValidators.js) | Reglas y middlewares de validación del recurso servicios. |
 | `middlewares/productoValidators` | [`src/middlewares/productoValidators.js`](../src/middlewares/productoValidators.js) | Reglas y middlewares de validación del recurso productos. |
-| `routes/routeServicios` | [`src/routes/routeServicios.js`](../src/routes/routeServicios.js) | Router CRUD de `/servicios` y tabla de rutas. |
-| `routes/routeProductos` | [`src/routes/routeProductos.js`](../src/routes/routeProductos.js) | Router CRUD de `/productos` y tabla de rutas. |
-| `models/usuarioModels` | [`src/models/usuarioModels.js`](../src/models/usuarioModels.js) | Tipo `Usuario` y los métodos de persistencia de usuarios. |
-| `controllers/controllerUsuarios` | [`src/controllers/controllerUsuarios.js`](../src/controllers/controllerUsuarios.js) | Handlers de registro y listado de usuarios. |
-| `routes/routeUsuarios` | [`src/routes/routeUsuarios.js`](../src/routes/routeUsuarios.js) | Router de `/usuarios` y alias `/new`. |
+| `middlewares/authMiddleware` | [`src/middlewares/authMiddleware.js`](../src/middlewares/authMiddleware.js) | `verificarToken`, `verificarRol` y `verificarPropietarioOAdmin`. |
+| `routes/routeServicios` | [`src/routes/routeServicios.js`](../src/routes/routeServicios.js) | Router CRUD de `/servicios` (escrituras solo admin). |
+| `routes/routeProductos` | [`src/routes/routeProductos.js`](../src/routes/routeProductos.js) | Router CRUD de `/productos` (escrituras solo admin). |
+| `models/usuarioModels` | [`src/models/usuarioModels.js`](../src/models/usuarioModels.js) | Tipo `Usuario`, login por email y actualización de contraseñas. |
+| `controllers/controllerUsuarios` | [`src/controllers/controllerUsuarios.js`](../src/controllers/controllerUsuarios.js) | Handlers de registro, login, `/crearToken`, `/newtoken`, perfil y listado. |
+| `routes/routeUsuarios` | [`src/routes/routeUsuarios.js`](../src/routes/routeUsuarios.js) | Router de `/usuarios`, `/login`, `/crearToken`, `/newtoken` y `/profile`. |
+| `scripts/hash-passwords` | [`scripts/hash-passwords.js`](../scripts/hash-passwords.js) | Migración idempotente de contraseñas en texto plano a bcrypt. |
 
 ## Tipos documentados
 
