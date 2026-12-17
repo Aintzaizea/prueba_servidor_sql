@@ -1027,7 +1027,7 @@ components:
           example: "Tokens generados (ruta temporal)"
         accessToken:
           type: string
-          description: JWT de acceso para `Authorization: Bearer <token>`.
+          description: "JWT de acceso para `Authorization: Bearer <token>`."
           example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
         refreshToken:
           type: string
