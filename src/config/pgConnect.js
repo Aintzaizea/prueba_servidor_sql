@@ -30,28 +30,18 @@ const esLocal =
 /**
  * Pool reutilizable de conexiones a PostgreSQL.
  *
- * Supabase exige SSL para conexiones externas, por eso se usa
- * `rejectUnauthorized: false` fuera de local.
+ * Con `DATABASE_URL` (Supabase en producción) se usa SSL fuera de local;
+ * sin ella se conecta al PostgreSQL local con `PG_USER` y `PG_PASSWORD`.
  *
  * @constant {Object} pool
  */
-// export const pool = new Pool(
-//     connectionString
-//         ? {
-//             // connectionString,
-//             // ssl: esLocal ? false : { rejectUnauthorized: false }
-//         }
-//         : {
-//             user: process.env.PG_USER,
-//             host: "127.0.0.1",
-//             database: "api-node-pg",
-//             password: process.env.PG_PASSWORD,
-//             port: 5432
-//         }
-// );
-
 export const pool = new Pool(
-    {
+    connectionString
+        ? {
+            connectionString,
+            ssl: esLocal ? false : { rejectUnauthorized: false }
+        }
+        : {
             user: process.env.PG_USER,
             host: "127.0.0.1",
             database: "api-node-pg",
